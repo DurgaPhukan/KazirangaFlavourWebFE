@@ -1,20 +1,27 @@
 import React, { useState, useMemo } from 'react';
-import Header from '@/layout/Header';
-import Footer from '@/layout/Footer';
+
 import { dummyProducts, dummyCategories } from '@/constants/dummyData';
 import { FiFilter } from 'react-icons/fi';
 import SearchBar from '@/components/client/SearchBar';
 import FilterSidebar from '@/components/client/FilterSidebar';
 import ProductCard from '@/components/client/ProductCard';
 import Pagination from '@/components/common/Pagination';
+import { SEO, ScrollToTop } from '@/components/common';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 
 const Products: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedFilters, setSelectedFilters] = useState<Record<string, string[]>>({});
-  const [wishlist, setWishlist] = useState<string[]>([]);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
+  const [sortBy, setSortBy] = useState<string>('featured');
 
   const itemsPerPage = 12;
 
@@ -68,8 +75,27 @@ const Products: React.FC = () => {
     });
   }, [searchQuery, selectedFilters]);
 
-  const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
-  const paginatedProducts = filteredProducts.slice(
+  // Sort products
+  const sortedProducts = useMemo(() => {
+    const sorted = [...filteredProducts];
+    
+    switch (sortBy) {
+      case 'price-low':
+        return sorted.sort((a, b) => a.price - b.price);
+      case 'price-high':
+        return sorted.sort((a, b) => b.price - a.price);
+      case 'rating':
+        return sorted.sort((a, b) => b.rating - a.rating);
+      case 'newest':
+        return sorted.sort((a, b) => b.id.localeCompare(a.id));
+      case 'featured':
+      default:
+        return sorted.sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0));
+    }
+  }, [filteredProducts, sortBy]);
+
+  const totalPages = Math.ceil(sortedProducts.length / itemsPerPage);
+  const paginatedProducts = sortedProducts.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
@@ -101,26 +127,19 @@ const Products: React.FC = () => {
     },
   ];
 
-  const handleAddToCart = (product: typeof dummyProducts[0]) => {
-    console.log('Added to cart:', product);
-  };
-
-  const handleAddToWishlist = (product: typeof dummyProducts[0]) => {
-    setWishlist((prev) =>
-      prev.includes(product.id)
-        ? prev.filter((id) => id !== product.id)
-        : [...prev, product.id]
-    );
-  };
-
   const handleClearFilters = () => {
     setSelectedFilters({});
     setCurrentPage(1);
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-background">
-      <Header />
+    <>
+      <SEO 
+        title="Products"
+        description="Browse our curated collection of authentic Assamese products including tea, spices, handicrafts, and traditional wear. Shop online for ethnic products from Assam."
+        keywords="assamese products, buy online, tea, spices, handicrafts, textiles, traditional wear, ethnic products"
+      />
+      <ScrollToTop />
 
       <main className="flex-1">
         {/* Page Header */}
@@ -166,7 +185,7 @@ const Products: React.FC = () => {
             {/* Mobile Filter Button */}
             <div className="lg:hidden flex items-center justify-between mb-6">
               <h3 className="text-lg font-semibold text-on-surface">
-                Products ({filteredProducts.length})
+                Products ({sortedProducts.length})
               </h3>
               <button
                 onClick={() => setIsMobileFilterOpen(!isMobileFilterOpen)}
@@ -179,6 +198,29 @@ const Products: React.FC = () => {
 
             {/* Products Section */}
             <div className="lg:col-span-3">
+              {/* Sort and Results Header */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                <div className="text-text-secondary">
+                  Showing <span className="font-semibold text-foreground">{paginatedProducts.length}</span> of{' '}
+                  <span className="font-semibold text-foreground">{sortedProducts.length}</span> products
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-text-secondary">Sort by:</span>
+                  <Select value={sortBy} onValueChange={setSortBy}>
+                    <SelectTrigger className="w-[180px]">
+                      <SelectValue placeholder="Sort by" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="featured">Featured</SelectItem>
+                      <SelectItem value="newest">Newest</SelectItem>
+                      <SelectItem value="price-low">Price: Low to High</SelectItem>
+                      <SelectItem value="price-high">Price: High to Low</SelectItem>
+                      <SelectItem value="rating">Highest Rated</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
               {isMobileFilterOpen && (
                 <div className="mb-6 p-6 bg-surface rounded-lg dark:bg-dark-surface dark:border dark:border-dark-border">
                   <FilterSidebar
@@ -214,9 +256,6 @@ const Products: React.FC = () => {
                       <ProductCard
                         key={product.id}
                         product={product}
-                        onAddToCart={handleAddToCart}
-                        onAddToWishlist={handleAddToWishlist}
-                        isWishlisted={wishlist.includes(product.id)}
                       />
                     ))}
                   </div>
@@ -236,9 +275,7 @@ const Products: React.FC = () => {
           </div>
         </div>
       </main>
-
-      <Footer />
-    </div>
+    </>
   );
 };
 

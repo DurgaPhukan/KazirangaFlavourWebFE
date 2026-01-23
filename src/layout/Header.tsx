@@ -5,11 +5,15 @@ import { Button } from '@/components/common/Button';
 import { ROUTES } from '@/constants';
 import { useAuth } from '@/hooks';
 import { Link, useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/store';
 
 const Header: React.FC = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const cartItemCount = useSelector((state: RootState) => state.cart.totalItems);
+  const wishlistCount = useSelector((state: RootState) => state.wishlist.items.length);
 
   const navLinks = [
     { label: 'Home', href: ROUTES.HOME },
@@ -55,6 +59,19 @@ const Header: React.FC = () => {
 
         {/* Actions */}
         <div className="flex items-center gap-4">
+          {/* Cart Icon - Always visible */}
+          <Link
+            to={ROUTES.CART}
+            className="relative p-2 rounded-lg transition-colors text-secondary-foreground bg-secondary/80 hover:bg-secondary/70"
+          >
+            <FiShoppingCart className="w-6 h-6" />
+            {cartItemCount > 0 && (
+              <span className="absolute top-1 right-1 w-5 h-5 bg-primary text-xs text-primary-foreground rounded-full flex items-center justify-center font-semibold">
+                {cartItemCount}
+              </span>
+            )}
+          </Link>
+
           <ThemeToggle size="sm" />
 
           {isAuthenticated ? (
@@ -65,18 +82,9 @@ const Header: React.FC = () => {
                 className="relative p-2 rounded-lg transition-colors text-secondary-foreground bg-secondary/80 hover:bg-secondary/70"
               >
                 <FiHeart className="w-6 h-6" />
-                <span className="absolute top-1 right-1 w-2 h-2 bg-destructive rounded-full"></span>
-              </Link>
-
-              {/* Cart Icon */}
-              <Link
-                to={ROUTES.CART}
-                className="relative p-2 rounded-lg transition-colors text-secondary-foreground bg-secondary/80 hover:bg-secondary/70"
-              >
-                <FiShoppingCart className="w-6 h-6" />
-                <span className="absolute top-1 right-1 w-5 h-5 bg-primary text-xs text-primary-foreground rounded-full flex items-center justify-center font-semibold">
-                  0
-                </span>
+                {wishlistCount > 0 && (
+                  <span className="absolute top-1 right-1 w-2 h-2 bg-destructive rounded-full"></span>
+                )}
               </Link>
 
               {/* User Menu */}

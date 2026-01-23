@@ -1,12 +1,17 @@
-import { Package, ShoppingCart, TrendingUp } from 'lucide-react';
+import { Package, ShoppingCart, TrendingUp, Plus, Eye, DollarSign, Users } from 'lucide-react';
 import { VendorMetrics, OrderTable, AnalyticsChart } from '@/components/vendor';
 import { Button } from '@/components/common';
+import { Link } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/store';
 
 interface VendorDashboardProps {
   vendorName?: string;
 }
 
-export default function VendorDashboard({ vendorName = 'Assam Foods Co.' }: VendorDashboardProps) {
+export default function VendorDashboard({ vendorName }: VendorDashboardProps) {
+  const user = useSelector((state: RootState) => state.auth.user);
+  const displayName = vendorName || `${user?.firstName || 'Vendor'} ${user?.lastName || ''}`.trim();
 
   const recentOrders = [
     {
@@ -53,10 +58,10 @@ export default function VendorDashboard({ vendorName = 'Assam Foods Co.' }: Vend
   ];
 
   return (
-    <div className="space-y-8 bg-slate-50 dark:bg-dark-bg p-6">
+    <div className="space-y-8 bg-slate-50 dark:bg-dark-bg p-6 rounded-lg">
       {/* Welcome Section */}
-      <div className="bg-gradient-to-r from-primary to-primary-dark text-white rounded-lg p-8">
-        <h1 className="text-3xl font-bold mb-2">Welcome back, {vendorName}! 👋</h1>
+      <div className="bg-gradient-to-r from-primary to-primary-dark text-white rounded-lg p-8 shadow-lg">
+        <h1 className="text-3xl font-bold mb-2">Welcome back, {displayName}! 👋</h1>
         <p className="text-gray-100">Here's what's happening with your store today.</p>
       </div>
 
@@ -66,7 +71,7 @@ export default function VendorDashboard({ vendorName = 'Assam Foods Co.' }: Vend
           title="Total Revenue"
           value="₹45,230"
           change={12}
-          icon="💰"
+          icon={<DollarSign />}
           trend="up"
         />
         <VendorMetrics
@@ -84,10 +89,10 @@ export default function VendorDashboard({ vendorName = 'Assam Foods Co.' }: Vend
           trend="down"
         />
         <VendorMetrics
-          title="Customer Rating"
-          value="4.8"
-          change={0.3}
-          icon="⭐"
+          title="Total Customers"
+          value="156"
+          change={15}
+          icon={<Users />}
           trend="up"
         />
       </div>
@@ -112,39 +117,56 @@ export default function VendorDashboard({ vendorName = 'Assam Foods Co.' }: Vend
           <h2 className="text-2xl font-bold text-light-text dark:text-dark-text">
             Recent Orders
           </h2>
-          <Button variant="secondary">View All</Button>
+          <Link to="/vendor/orders">
+            <Button variant="secondary">
+              <Eye size={18} />
+              View All
+            </Button>
+          </Link>
         </div>
         <OrderTable orders={recentOrders} />
       </div>
 
       {/* Quick Actions */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-light-surface dark:bg-dark-surface rounded-lg p-6 text-center">
-          <Package size={32} className="text-primary mx-auto mb-3" />
-          <h3 className="font-semibold text-light-text dark:text-dark-text mb-2">Add Product</h3>
-          <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary mb-4">
-            Add a new product to your inventory
-          </p>
-          <Button size="sm" className="w-full">Add Product</Button>
-        </div>
+        <Link to="/vendor/add-product" className="block">
+          <div className="bg-light-surface dark:bg-dark-surface rounded-lg p-6 text-center hover:shadow-lg transition-shadow cursor-pointer border-2 border-transparent hover:border-primary">
+            <div className="w-16 h-16 bg-primary bg-opacity-10 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Plus size={32} className="text-primary" />
+            </div>
+            <h3 className="font-semibold text-light-text dark:text-dark-text mb-2 text-lg">Add Product</h3>
+            <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary mb-4">
+              Add a new product to your inventory
+            </p>
+            <Button size="sm" className="w-full">Get Started</Button>
+          </div>
+        </Link>
 
-        <div className="bg-light-surface dark:bg-dark-surface rounded-lg p-6 text-center">
-          <TrendingUp size={32} className="text-success mx-auto mb-3" />
-          <h3 className="font-semibold text-light-text dark:text-dark-text mb-2">View Analytics</h3>
-          <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary mb-4">
-            Detailed sales analytics and insights
-          </p>
-          <Button size="sm" className="w-full">View Analytics</Button>
-        </div>
+        <Link to="/vendor/analytics" className="block">
+          <div className="bg-light-surface dark:bg-dark-surface rounded-lg p-6 text-center hover:shadow-lg transition-shadow cursor-pointer border-2 border-transparent hover:border-success">
+            <div className="w-16 h-16 bg-success bg-opacity-10 rounded-full flex items-center justify-center mx-auto mb-4">
+              <TrendingUp size={32} className="text-success" />
+            </div>
+            <h3 className="font-semibold text-light-text dark:text-dark-text mb-2 text-lg">View Analytics</h3>
+            <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary mb-4">
+              Detailed sales analytics and insights
+            </p>
+            <Button size="sm" className="w-full" variant="secondary">View Details</Button>
+          </div>
+        </Link>
 
-        <div className="bg-light-surface dark:bg-dark-surface rounded-lg p-6 text-center">
-          <Package size={32} className="text-info mx-auto mb-3" />
-          <h3 className="font-semibold text-light-text dark:text-dark-text mb-2">Manage Inventory</h3>
-          <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary mb-4">
-            Monitor stock levels and restocking
-          </p>
-          <Button size="sm" className="w-full">Manage Inventory</Button>
-        </div>
+        <Link to="/vendor/inventory" className="block">
+          <div className="bg-light-surface dark:bg-dark-surface rounded-lg p-6 text-center hover:shadow-lg transition-shadow cursor-pointer border-2 border-transparent hover:border-info">
+            <div className="w-16 h-16 bg-info bg-opacity-10 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Package size={32} className="text-info" />
+            </div>
+            <h3 className="font-semibold text-light-text dark:text-dark-text mb-2 text-lg">Manage Inventory</h3>
+            <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary mb-4">
+              Monitor stock levels and restocking
+            </p>
+            <Button size="sm" className="w-full" variant="secondary">Manage Stock</Button>
+          </div>
+        </Link>
       </div>
     </div>
   );

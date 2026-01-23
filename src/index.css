@@ -55,7 +55,7 @@
   --popover-foreground: 250 248 246;
   
   --primary: 96 108 56; /* Olive green #606c38 - Button background in dark */
-  --primary-foreground: 40 54 24; /* Very dark olive #283618 - Button text in dark */
+  --primary-foreground: 255 255 255; /* White - Button text in dark */
   
   --secondary: 40 54 24; /* Very dark olive #283618 - Nav background in dark */
   --secondary-foreground: 218 215 205; /* Light beige #dad7cd - Nav text in dark */

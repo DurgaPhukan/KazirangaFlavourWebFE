@@ -1,27 +1,29 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Heart, ShoppingCart } from 'lucide-react';
 import type { Product } from '@/types';
+import type { RootState } from '@/store';
+import { addToCart } from '@/store/slices/cartSlice';
+import { toggleWishlist } from '@/store/slices/wishlistSlice';
+import { addToast } from '@/store/slices/toastSlice';
 
 interface ProductCardProps {
   product: Product;
-  onAddToCart?: (product: Product) => void;
-  onAddToWishlist?: (product: Product) => void;
-  isWishlisted?: boolean;
   className?: string;
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({
   product,
-  onAddToCart,
-  onAddToWishlist,
-  isWishlisted = false,
   className = '',
 }) => {
   const [isHovered, setIsHovered] = useState(false);
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const wishlistItems = useSelector((state: RootState) => state.wishlist.items);
+  const isWishlisted = wishlistItems.includes(product.id);
   const discount = product.discountPercent || 0;
 
   const handleCardClick = () => {
@@ -30,12 +32,25 @@ const ProductCard: React.FC<ProductCardProps> = ({
 
   const handleWishlistClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    onAddToWishlist?.(product);
+    dispatch(toggleWishlist(product.id));
+    dispatch(addToast({
+      type: isWishlisted ? 'info' : 'success',
+      message: isWishlisted ? 'Removed from wishlist' : 'Added to wishlist!',
+    }));
   };
 
   const handleAddToCartClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    onAddToCart?.(product);
+    dispatch(addToCart({ 
+      productId: product.id,
+      product,
+      quantity: 1,
+      price: product.discountPrice || product.price,
+    }));
+    dispatch(addToast({
+      type: 'success',
+      message: 'Added to cart!',
+    }));
   };
 
   return (

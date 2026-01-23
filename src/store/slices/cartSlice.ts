@@ -9,13 +9,20 @@ interface CartState {
   totalPrice: number;
 }
 
-const initialState: CartState = {
-  items: localStorage.getItem(STORAGE_KEYS.CART)
-    ? JSON.parse(localStorage.getItem(STORAGE_KEYS.CART)!)
-    : [],
-  totalItems: 0,
-  totalPrice: 0,
+const loadCartFromStorage = (): CartState => {
+  const storedCart = localStorage.getItem(STORAGE_KEYS.CART);
+  const items = storedCart ? JSON.parse(storedCart) : [];
+  const totalItems = items.reduce((sum: number, item: CartItem) => sum + item.quantity, 0);
+  const totalPrice = items.reduce((sum: number, item: CartItem) => sum + item.price * item.quantity, 0);
+  
+  return {
+    items,
+    totalItems,
+    totalPrice,
+  };
 };
+
+const initialState: CartState = loadCartFromStorage();
 
 export const cartSlice = createSlice({
   name: 'cart',

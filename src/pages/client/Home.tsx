@@ -1,29 +1,14 @@
 import React, { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
-import Header from '@/layout/Header';
-import Footer from '@/layout/Footer';
 import { dummyProducts, dummyCategories } from '@/constants/dummyData';
 import { ChevronLeft, ChevronRight, Truck, Award, Lock, Gift, Headphones } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { FiArrowRight } from 'react-icons/fi';
-import { Button } from '@/components/common';
+import { Button, SEO, ScrollToTop } from '@/components/common';
 import ProductCard from '@/components/client/ProductCard';
 
 const Home: React.FC = () => {
-  const [wishlist, setWishlist] = useState<string[]>([]);
   const [currentSlide, setCurrentSlide] = useState(0);
-
-  const handleAddToCart = (product: typeof dummyProducts[0]) => {
-    console.log('Added to cart:', product);
-  };
-
-  const handleAddToWishlist = (product: typeof dummyProducts[0]) => {
-    setWishlist((prev) =>
-      prev.includes(product.id)
-        ? prev.filter((id) => id !== product.id)
-        : [...prev, product.id]
-    );
-  };
 
   const bannerSlides = [
     {
@@ -61,8 +46,13 @@ const Home: React.FC = () => {
   const showcaseCategories = dummyCategories.slice(0, 6);
 
   return (
-    <div className="flex flex-col min-h-screen bg-background">
-      <Header />
+    <>
+      <SEO 
+        title="Home"
+        description="Discover authentic ethnic products and traditional food from Assam. Browse our collection of premium tea, spices, handicrafts, and traditional wear."
+        keywords="assamese products, assam tea, handicrafts, spices, traditional wear, ethnic products"
+      />
+      <ScrollToTop />
 
       <main className="flex-1">
         {/* Hero Banner Section */}
@@ -118,8 +108,9 @@ const Home: React.FC = () => {
                     <button
                       key={index}
                       onClick={() => setCurrentSlide(index)}
-                      className={`w-2 h-2 rounded-full transition ${
-                        index === currentSlide ? 'bg-primary w-8' : 'bg-gray-300'
+                      aria-label={`Go to slide ${index + 1}`}
+                      className={`h-2 rounded-full transition-all duration-300 ${
+                        index === currentSlide ? 'bg-primary w-8' : 'bg-border w-2'
                       }`}
                     />
                   ))}
@@ -185,9 +176,6 @@ const Home: React.FC = () => {
                   <ProductCard
                     key={product.id}
                     product={product}
-                    onAddToCart={handleAddToCart}
-                    onAddToWishlist={handleAddToWishlist}
-                    isWishlisted={wishlist.includes(product.id)}
                   />
                 ))}
               </div>
@@ -262,9 +250,7 @@ const Home: React.FC = () => {
           </div>
         </section>
       </main>
-
-      <Footer />
-    </div>
+    </>
   );
 };
 

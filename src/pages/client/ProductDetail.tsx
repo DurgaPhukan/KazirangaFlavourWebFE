@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { FiHeart, FiShoppingCart, FiStar } from 'react-icons/fi';
 import { Button } from '@/components/common/Button';
+import { SEO, ScrollToTop } from '@/components/common';
 
 const ProductDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -27,9 +28,9 @@ const ProductDetail: React.FC = () => {
       'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=600&auto=format&fit=crop&q=60',
     ],
     colors: [
-      { name: 'Beige/Gray', class: 'bg-gray-300' },
-      { name: 'Black', class: 'bg-black' },
-      { name: 'Blue', class: 'bg-blue-500' },
+      { name: 'Beige/Gray', class: 'bg-muted' },
+      { name: 'Black', class: 'bg-foreground' },
+      { name: 'Primary', class: 'bg-primary' },
     ],
     sizes: ['40.5', '41', '42', '42.5', '43', '44', '45', '46'],
     inStock: true,
@@ -97,6 +98,13 @@ const ProductDetail: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <SEO 
+        title={`${product.name} - ${product.brand}`}
+        description={`Buy ${product.name} by ${product.brand} for ₹${product.price.toFixed(2)}. ${product.rating} star rating from ${product.totalReviews} reviews. Available in multiple sizes and colors.`}
+        keywords={`${product.brand}, ${product.name}, buy online, shoes, footwear`}
+        image={product.images[0]}
+      />
+      <ScrollToTop />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Breadcrumb */}
         <div className="mb-6">
@@ -158,8 +166,8 @@ const ProductDetail: React.FC = () => {
                       key={i}
                       className={`w-4 h-4 ${
                         i < Math.floor(product.rating)
-                          ? 'fill-yellow-400 text-yellow-400'
-                          : 'text-gray-300'
+                          ? 'fill-yellow-500 text-yellow-500'
+                          : 'text-muted-foreground'
                       }`}
                     />
                   ))}
@@ -307,8 +315,8 @@ const ProductDetail: React.FC = () => {
                         key={i}
                         className={`w-5 h-5 ${
                           i < Math.floor(product.rating)
-                            ? 'fill-yellow-400 text-yellow-400'
-                            : 'text-gray-300'
+                            ? 'fill-yellow-500 text-yellow-500'
+                            : 'text-muted-foreground'
                         }`}
                       />
                     ))}
@@ -349,8 +357,8 @@ const ProductDetail: React.FC = () => {
                               key={i}
                               className={`w-4 h-4 ${
                                 i < review.rating
-                                  ? 'fill-yellow-400 text-yellow-400'
-                                  : 'text-gray-300'
+                                  ? 'fill-yellow-500 text-yellow-500'
+                                  : 'text-muted-foreground'
                               }`}
                             />
                           ))}
