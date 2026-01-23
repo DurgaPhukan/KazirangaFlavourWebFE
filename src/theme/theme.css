@@ -1,0 +1,397 @@
+/**
+ * Global Theme CSS Variables
+ * Supports light and dark modes
+ * Automatically switches based on data-theme attribute
+ */
+
+:root {
+  /* Light Mode - Default */
+  --color-primary: #285570;
+  --color-primary-light: #4a7a99;
+  --color-primary-dark: #1a3a52;
+
+  --color-background: #faf7f6;
+  --color-background-secondary: #fbf4e0;
+  --color-background-tertiary: #e3ded7;
+
+  --color-surface: #ffffff;
+  --color-surface-light: #faf7f6;
+  --color-surface-dark: #f5f3f2;
+
+  --color-text: #333333;
+  --color-text-secondary: #6b6966;
+  --color-text-tertiary: #858382;
+  --color-on-primary: #ffffff;
+  --color-on-surface: #333333;
+
+  --color-border: #cbcac7;
+  --color-border-light: #e3ded7;
+
+  --color-accent-yellow: #fdf46d;
+  --color-accent-olive: #48501a;
+  --color-accent-gold: #d4af37;
+
+  --color-success: #16a34a;
+  --color-warning: #ea580c;
+  --color-error: #dc2626;
+  --color-info: #0284c7;
+
+  --color-hover: #f0f7fb;
+  --color-active: #1f4155;
+  --color-disabled: #a8a6a3;
+
+  /* Dark Mode Variables (will be overridden by data-theme="dark") */
+}
+
+/* Dark Mode */
+[data-theme='dark'] {
+  --color-primary: #4a7a99;
+  --color-primary-light: #72bcd8;
+  --color-primary-dark: #285570;
+
+  --color-background: #1a1a1a;
+  --color-background-secondary: #242424;
+  --color-background-tertiary: #2d2d2d;
+
+  --color-surface: #2d2d2d;
+  --color-surface-light: #3d3d3d;
+  --color-surface-dark: #1f1f1f;
+
+  --color-text: #f5f5f5;
+  --color-text-secondary: #d1d5db;
+  --color-text-tertiary: #a0aec0;
+  --color-on-primary: #1a1a1a;
+  --color-on-surface: #f5f5f5;
+
+  --color-border: #404040;
+  --color-border-light: #525252;
+
+  --color-accent-yellow: #fef08a;
+  --color-accent-olive: #a1a56d;
+  --color-accent-gold: #fbbf24;
+
+  --color-success: #4ade80;
+  --color-warning: #fb923c;
+  --color-error: #f87171;
+  --color-info: #38bdf8;
+
+  --color-hover: rgba(74, 122, 153, 0.2);
+  --color-active: #4a7a99;
+  --color-disabled: #6b6966;
+}
+
+/* Light Mode Explicit */
+[data-theme='light'] {
+  --color-primary: #285570;
+  --color-primary-light: #4a7a99;
+  --color-primary-dark: #1a3a52;
+
+  --color-background: #faf7f6;
+  --color-background-secondary: #fbf4e0;
+  --color-background-tertiary: #e3ded7;
+
+  --color-surface: #ffffff;
+  --color-surface-light: #faf7f6;
+  --color-surface-dark: #f5f3f2;
+
+  --color-text: #333333;
+  --color-text-secondary: #6b6966;
+  --color-text-tertiary: #858382;
+  --color-on-primary: #ffffff;
+  --color-on-surface: #333333;
+
+  --color-border: #cbcac7;
+  --color-border-light: #e3ded7;
+
+  --color-accent-yellow: #fdf46d;
+  --color-accent-olive: #48501a;
+  --color-accent-gold: #d4af37;
+
+  --color-success: #16a34a;
+  --color-warning: #ea580c;
+  --color-error: #dc2626;
+  --color-info: #0284c7;
+
+  --color-hover: #f0f7fb;
+  --color-active: #1f4155;
+  --color-disabled: #a8a6a3;
+}
+
+/**
+ * Spacing System
+ */
+:root {
+  --spacing-xs: 0.25rem;   /* 4px */
+  --spacing-sm: 0.5rem;    /* 8px */
+  --spacing-md: 1rem;      /* 16px */
+  --spacing-lg: 1.5rem;    /* 24px */
+  --spacing-xl: 2rem;      /* 32px */
+  --spacing-2xl: 3rem;     /* 48px */
+  --spacing-3xl: 4rem;     /* 64px */
+}
+
+/**
+ * Typography
+ */
+:root {
+  --font-family-base: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto',
+    'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  --font-family-mono: 'Monaco', 'Courier New', monospace;
+
+  --font-size-xs: 0.75rem;   /* 12px */
+  --font-size-sm: 0.875rem;  /* 14px */
+  --font-size-base: 1rem;    /* 16px */
+  --font-size-lg: 1.125rem;  /* 18px */
+  --font-size-xl: 1.25rem;   /* 20px */
+  --font-size-2xl: 1.5rem;   /* 24px */
+  --font-size-3xl: 1.875rem; /* 30px */
+  --font-size-4xl: 2.25rem;  /* 36px */
+
+  --font-weight-light: 300;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+}
+
+/**
+ * Border Radius
+ */
+:root {
+  --radius-sm: 0.25rem;   /* 4px */
+  --radius-md: 0.5rem;    /* 8px */
+  --radius-lg: 0.75rem;   /* 12px */
+  --radius-xl: 1rem;      /* 16px */
+  --radius-2xl: 1.5rem;   /* 24px */
+  --radius-full: 9999px;
+}
+
+/**
+ * Shadows
+ */
+:root {
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
+    0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1),
+    0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  --shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+
+/**
+ * Transitions
+ */
+:root {
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/**
+ * Z-index Scale
+ */
+:root {
+  --z-hide: -1;
+  --z-auto: auto;
+  --z-base: 0;
+  --z-dropdown: 1000;
+  --z-sticky: 1020;
+  --z-fixed: 1030;
+  --z-modal-backdrop: 1040;
+  --z-modal: 1050;
+  --z-popover: 1060;
+  --z-tooltip: 1070;
+}
+
+/**
+ * Common Transitions
+ */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-family-base);
+  color: var(--color-text);
+  background-color: var(--color-background);
+  transition: background-color var(--transition-base),
+    color var(--transition-base);
+}
+
+/* Ensure smooth color transitions for all elements */
+* {
+  transition-property: background-color, border-color, color, fill, stroke;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 200ms;
+}
+
+/* Skip transitions for specific cases to improve performance */
+*:focus-visible,
+*:active,
+[class*='no-transition'] {
+  transition-duration: 0s;
+}
+
+/**
+ * Utility classes for colors
+ */
+
+/* Text Colors */
+.text-primary {
+  color: var(--color-primary);
+}
+
+.text-secondary {
+  color: var(--color-text-secondary);
+}
+
+.text-tertiary {
+  color: var(--color-text-tertiary);
+}
+
+.text-accent-yellow {
+  color: var(--color-accent-yellow);
+}
+
+.text-accent-olive {
+  color: var(--color-accent-olive);
+}
+
+/* Background Colors */
+.bg-primary {
+  background-color: var(--color-primary);
+}
+
+.bg-surface {
+  background-color: var(--color-surface);
+}
+
+.bg-background {
+  background-color: var(--color-background);
+}
+
+.bg-success {
+  background-color: var(--color-success);
+}
+
+.bg-error {
+  background-color: var(--color-error);
+}
+
+.bg-warning {
+  background-color: var(--color-warning);
+}
+
+/* Border Colors */
+.border-primary {
+  border-color: var(--color-primary);
+}
+
+.border-secondary {
+  border-color: var(--color-border);
+}
+
+/* Hover States */
+.hover-surface {
+  transition: background-color var(--transition-fast);
+}
+
+.hover-surface:hover {
+  background-color: var(--color-hover);
+}
+
+/* Dark mode support for opacity and overlays */
+[data-theme='dark'] .dark\:text-primary {
+  color: var(--color-primary);
+}
+
+/* Focus styles for accessibility */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Selection colors respecting theme */
+::selection {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+::-moz-selection {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-background);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: var(--radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-primary);
+}
+
+/* Disabled state */
+[disabled],
+.disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  color: var(--color-disabled);
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+.animate-slide-up {
+  animation: slideUp 0.3s ease-out;
+}
+
+.animate-slide-down {
+  animation: slideDown 0.3s ease-out;
+}
