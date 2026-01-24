@@ -1,12 +1,13 @@
-import React, { useState, useMemo } from 'react';
-
-import { dummyProducts, dummyCategories } from '@/constants/dummyData';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { FiFilter } from 'react-icons/fi';
 import SearchBar from '@/components/client/SearchBar';
 import FilterSidebar from '@/components/client/FilterSidebar';
 import ProductCard from '@/components/client/ProductCard';
-import Pagination from '@/components/common/Pagination';
-import { SEO, ScrollToTop } from '@/components/common';
+import { SEO, ScrollToTop, Loader } from '@/components/common';
+import { productsApi } from '@/services/api/productsApi';
+import { categoryApi } from '@/services/api/categoryApi';
+import { useDebounce } from '@/hooks/useDebounce';
+import type { Product, Category } from '@/types';
 import {
   Select,
   SelectContent,
@@ -14,6 +15,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination';
 
 
 const Products: React.FC = () => {
@@ -22,88 +32,135 @@ const Products: React.FC = () => {
   const [selectedFilters, setSelectedFilters] = useState<Record<string, string[]>>({});
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const [sortBy, setSortBy] = useState<string>('featured');
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [totalProducts, setTotalProducts] = useState(0);
 
   const itemsPerPage = 12;
 
-  // Filter and search logic
-  const filteredProducts = useMemo(() => {
-    return dummyProducts.filter((product) => {
-      // Search filter
-      if (
-        searchQuery &&
-        !product.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
-        !product.description.toLowerCase().includes(searchQuery.toLowerCase())
-      ) {
-        return false;
+  // Debounce search query to avoid excessive API calls
+  const debouncedSearchQuery = useDebounce(searchQuery, 500);
+
+  // Fetch categories for filters
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const response = await categoryApi.getCategories(1, 50);
+        const categoriesData = response.data || [];
+        // Map to ensure all required fields are present
+        const mappedCategories = categoriesData.map((cat: any) => ({
+          ...cat,
+          slug: cat.slug || cat.name.toLowerCase().replace(/\s+/g, '-'),
+        }));
+        setCategories(mappedCategories);
+      } catch (error) {
+        console.error('Error fetching categories:', error);
       }
+    };
 
-      // Category filter
-      if (
-        selectedFilters['Category']?.length > 0 &&
-        !selectedFilters['Category'].includes(product.category)
-      ) {
-        return false;
-      }
+    fetchCategories();
+  }, []);
 
-      // Price filter
-      if (selectedFilters['Price']?.length > 0) {
-        const priceRanges = selectedFilters['Price'];
-        const isInRange = priceRanges.some((range) => {
-          if (range === 'under-500' && product.price < 500) return true;
-          if (range === '500-1000' && product.price >= 500 && product.price <= 1000)
-            return true;
-          if (range === '1000-2000' && product.price > 1000 && product.price <= 2000)
-            return true;
-          if (range === 'above-2000' && product.price > 2000) return true;
-          return false;
-        });
-        if (!isInRange) return false;
-      }
-
-      // Rating filter
-      if (selectedFilters['Rating']?.length > 0) {
-        const ratingRanges = selectedFilters['Rating'];
-        const isInRange = ratingRanges.some((range) => {
-          if (range === '4-up' && product.rating >= 4) return true;
-          if (range === '3-up' && product.rating >= 3) return true;
-          return false;
-        });
-        if (!isInRange) return false;
-      }
-
-      return true;
-    });
-  }, [searchQuery, selectedFilters]);
-
-  // Sort products
-  const sortedProducts = useMemo(() => {
-    const sorted = [...filteredProducts];
+  // Build API filters - memoized to prevent unnecessary recalculations
+  const apiFilters = useMemo(() => {
+    const filters: any = {};
     
-    switch (sortBy) {
-      case 'price-low':
-        return sorted.sort((a, b) => a.price - b.price);
-      case 'price-high':
-        return sorted.sort((a, b) => b.price - a.price);
-      case 'rating':
-        return sorted.sort((a, b) => b.rating - a.rating);
-      case 'newest':
-        return sorted.sort((a, b) => b.id.localeCompare(a.id));
-      case 'featured':
-      default:
-        return sorted.sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0));
+    // Search (use debounced value)
+    if (debouncedSearchQuery) {
+      filters.search = debouncedSearchQuery;
     }
-  }, [filteredProducts, sortBy]);
+    
+    // Category
+    if (selectedFilters['Category']?.length > 0) {
+      filters.category = selectedFilters['Category'][0];
+    }
+    
+    // Price range
+    if (selectedFilters['Price']?.length > 0) {
+      const priceRange = selectedFilters['Price'][0];
+      if (priceRange === 'under-500') {
+        filters.priceMax = 500;
+      } else if (priceRange === '500-1000') {
+        filters.priceMin = 500;
+        filters.priceMax = 1000;
+      } else if (priceRange === '1000-2000') {
+        filters.priceMin = 1000;
+        filters.priceMax = 2000;
+      } else if (priceRange === 'above-2000') {
+        filters.priceMin = 2000;
+      }
+    }
+    
+    // Rating
+    if (selectedFilters['Rating']?.length > 0) {
+      const rating = selectedFilters['Rating'][0];
+      if (rating === '4-up') {
+        filters.rating = 4;
+      } else if (rating === '3-up') {
+        filters.rating = 3;
+      }
+    }
+    
+    // Sort
+    if (sortBy === 'price-low') {
+      filters.sortBy = 'price-asc';
+    } else if (sortBy === 'price-high') {
+      filters.sortBy = 'price-desc';
+    } else if (sortBy === 'rating') {
+      filters.sortBy = 'rating';
+    } else if (sortBy === 'newest') {
+      filters.sortBy = 'newest';
+    } else if (sortBy === 'featured') {
+      filters.sortBy = 'featured';
+    }
 
-  const totalPages = Math.ceil(sortedProducts.length / itemsPerPage);
-  const paginatedProducts = sortedProducts.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
+    return filters;
+  }, [debouncedSearchQuery, selectedFilters, sortBy]);
 
-  const filters = [
+  // Reset to page 1 when filters or search changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearchQuery, selectedFilters, sortBy]);
+
+  // Fetch products based on filters
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        setIsLoading(true);
+
+        const response = await productsApi.getProducts(
+          currentPage,
+          itemsPerPage,
+          apiFilters
+        );
+        
+        setProducts(response.data || []);
+        setTotalProducts(response.total);
+        
+        // Reset to page 1 if current page is out of range
+        if (currentPage > response.totalPages && response.totalPages > 0) {
+          setCurrentPage(1);
+        }
+      } catch (error) {
+        console.error('Error fetching products:', error);
+        setProducts([]);
+        setTotalProducts(0);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchProducts();
+  }, [apiFilters, currentPage, itemsPerPage]);
+
+  const totalPages = Math.ceil(totalProducts / itemsPerPage);
+
+  // Memoize filter options to prevent unnecessary recalculations
+  const filters = useMemo(() => [
     {
       title: 'Category',
-      options: dummyCategories.map((cat) => ({
+      options: categories.map((cat) => ({
         id: cat.id,
         label: cat.name,
         value: cat.name,
@@ -125,12 +182,34 @@ const Products: React.FC = () => {
         { id: 'r2', label: '3 Stars & Up', value: '3-up' },
       ],
     },
-  ];
+  ], [categories]);
 
-  const handleClearFilters = () => {
+  // Memoize callbacks to prevent re-renders
+  const handleFilterChange = useCallback((filterName: string, values: string[]) => {
+    setSelectedFilters((prev) => ({
+      ...prev,
+      [filterName]: values,
+    }));
+  }, []);
+
+  const handleClearFilters = useCallback(() => {
     setSelectedFilters({});
     setCurrentPage(1);
-  };
+  }, []);
+
+  const handleSearchChange = useCallback((value: string) => {
+    setSearchQuery(value);
+  }, []);
+
+  const handleSortChange = useCallback((value: string) => {
+    setSortBy(value);
+  }, []);
+
+  const handlePageChange = useCallback((page: number) => {
+    setCurrentPage(page);
+    // Scroll to top of products section
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
   return (
     <>
@@ -157,7 +236,7 @@ const Products: React.FC = () => {
           <div className="max-w-7xl mx-auto px-4">
             <SearchBar
               value={searchQuery}
-              onChange={setSearchQuery}
+              onChange={handleSearchChange}
               placeholder="Search for products, vendors, categories..."
             />
           </div>
@@ -171,13 +250,7 @@ const Products: React.FC = () => {
               <FilterSidebar
                 filters={filters}
                 selectedFilters={selectedFilters}
-                onFilterChange={(filterName, values) => {
-                  setSelectedFilters((prev) => ({
-                    ...prev,
-                    [filterName]: values,
-                  }));
-                  setCurrentPage(1);
-                }}
+                onFilterChange={handleFilterChange}
                 onClear={handleClearFilters}
               />
             </aside>
@@ -185,7 +258,7 @@ const Products: React.FC = () => {
             {/* Mobile Filter Button */}
             <div className="lg:hidden flex items-center justify-between mb-6">
               <h3 className="text-lg font-semibold text-on-surface">
-                Products ({sortedProducts.length})
+                Products ({totalProducts})
               </h3>
               <button
                 onClick={() => setIsMobileFilterOpen(!isMobileFilterOpen)}
@@ -201,12 +274,12 @@ const Products: React.FC = () => {
               {/* Sort and Results Header */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                 <div className="text-text-secondary">
-                  Showing <span className="font-semibold text-foreground">{paginatedProducts.length}</span> of{' '}
-                  <span className="font-semibold text-foreground">{sortedProducts.length}</span> products
+                  Showing <span className="font-semibold text-foreground">{products.length}</span> of{' '}
+                  <span className="font-semibold text-foreground">{totalProducts}</span> products
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-text-secondary">Sort by:</span>
-                  <Select value={sortBy} onValueChange={setSortBy}>
+                  <Select value={sortBy} onValueChange={handleSortChange}>
                     <SelectTrigger className="w-[180px]">
                       <SelectValue placeholder="Sort by" />
                     </SelectTrigger>
@@ -226,18 +299,17 @@ const Products: React.FC = () => {
                   <FilterSidebar
                     filters={filters}
                     selectedFilters={selectedFilters}
-                    onFilterChange={(filterName, values) => {
-                      setSelectedFilters((prev) => ({
-                        ...prev,
-                        [filterName]: values,
-                      }));
-                    }}
+                    onFilterChange={handleFilterChange}
                     onClear={handleClearFilters}
                   />
                 </div>
               )}
 
-              {paginatedProducts.length === 0 ? (
+              {isLoading ? (
+                <div className="flex justify-center items-center py-12">
+                  <Loader />
+                </div>
+              ) : products.length === 0 ? (
                 <div className="text-center py-12">
                   <p className="text-text-secondary text-lg mb-4">
                     No products found matching your criteria
@@ -252,7 +324,7 @@ const Products: React.FC = () => {
               ) : (
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
-                    {paginatedProducts.map((product) => (
+                    {products.map((product) => (
                       <ProductCard
                         key={product.id}
                         product={product}
@@ -261,13 +333,68 @@ const Products: React.FC = () => {
                   </div>
 
                   {totalPages > 1 && (
-                    <div className="flex justify-center">
-                      <Pagination
-                        currentPage={currentPage}
-                        totalPages={totalPages}
-                        onPageChange={setCurrentPage}
-                      />
-                    </div>
+                    <Pagination>
+                      <PaginationContent>
+                        <PaginationItem>
+                          <PaginationPrevious 
+                            href="#"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              if (currentPage > 1) setCurrentPage(currentPage - 1);
+                            }}
+                            className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                          />
+                        </PaginationItem>
+                        handlePageChan
+                        {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
+                          // Show first page, last page, current page, and pages around current
+                          const showPage = 
+                            page === 1 || 
+                            page === totalPages || 
+                            (page >= currentPage - 1 && page <= currentPage + 1);
+                          
+                          const showEllipsisBefore = page === currentPage - 2 && currentPage > 3;
+                          const showEllipsisAfter = page === currentPage + 2 && currentPage < totalPages - 2;
+                          
+                          if (showEllipsisBefore || showEllipsisAfter) {
+                            return (
+                              <PaginationItem key={page}>
+                                <PaginationEllipsis />
+                              </PaginationItem>
+                            );
+                          }
+                          
+                          if (!showPage) return null;
+                          
+                          return (
+                            <PaginationItem key={page}>
+                              <PaginationLink
+                                href="#"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  handlePageChange(page);
+                                }}
+                                isActive={currentPage === page}
+                                className="cursor-pointer"
+                              >
+                                {page}
+                              </PaginationLink>
+                            </PaginationItem>
+                          );
+                        })}
+                        
+                        <PaginationItem>
+                          <PaginationNext 
+                            href="#"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              if (currentPage < totalPages) setCurrentPage(currentPage + 1);
+                            }}
+                            className={currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                          />
+                        </PaginationItem>
+                      </PaginationContent>handlePageChan
+                    </Pagination>
                   )}
                 </>
               )}

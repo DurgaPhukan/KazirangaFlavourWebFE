@@ -57,30 +57,30 @@ export default function AdminSidebar() {
       {/* Logo & Profile Section */}
       <div className="p-6 border-b border-light-border dark:border-dark-border">
         <Link to="/" className="flex items-center gap-2 mb-6">
-          <div className="w-10 h-10 bg-error rounded-lg flex items-center justify-center">
-            <span className="text-white font-bold text-lg">K</span>
+          <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
+            <span className="text-primary-foreground font-bold text-lg">K</span>
           </div>
           <div>
-            <h2 className="font-bold text-light-text dark:text-dark-text">Kaziranga</h2>
-            <p className="text-xs text-light-text-secondary dark:text-dark-text-secondary">Admin Panel</p>
+            <h2 className="font-bold text-foreground">Kaziranga</h2>
+            <p className="text-xs text-muted-foreground">Admin Panel</p>
           </div>
         </Link>
 
         {/* Admin Profile */}
-        <div className="flex items-center gap-3 p-3 bg-light-bg dark:bg-dark-bg rounded-lg">
-          <div className="w-10 h-10 bg-error rounded-full flex items-center justify-center">
-            <User size={20} className="text-white" />
+        <div className="flex items-center gap-3 p-3 bg-muted rounded-lg">
+          <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center">
+            <User size={20} className="text-primary-foreground" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-semibold text-light-text dark:text-dark-text truncate">
+            <p className="font-semibold text-foreground truncate">
               {user?.firstName} {user?.lastName}
             </p>
-            <p className="text-xs text-light-text-secondary dark:text-dark-text-secondary">
+            <p className="text-xs text-muted-foreground">
               Administrator
             </p>
           </div>
-          <button className="p-1 hover:bg-light-surface dark:hover:bg-dark-surface rounded">
-            <Bell size={18} className="text-light-text-secondary dark:text-dark-text-secondary" />
+          <button className="p-1 hover:bg-muted/80 rounded">
+            <Bell size={18} className="text-muted-foreground" />
           </button>
         </div>
       </div>
@@ -94,8 +94,8 @@ export default function AdminSidebar() {
             onClick={() => setIsMobileMenuOpen(false)}
             className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
               isActive(item.path)
-                ? 'bg-error text-white shadow-md'
-                : 'text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg'
+                ? 'bg-primary text-primary-foreground shadow-md font-semibold'
+                : 'text-foreground hover:bg-muted'
             }`}
           >
             {item.icon}
@@ -105,17 +105,17 @@ export default function AdminSidebar() {
       </nav>
 
       {/* Bottom Actions */}
-      <div className="p-4 border-t border-light-border dark:border-dark-border space-y-2">
+      <div className="p-4 border-t border-border space-y-2">
         <Link
           to="/"
-          className="flex items-center gap-3 px-4 py-3 rounded-lg text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-all"
+          className="flex items-center gap-3 px-4 py-3 rounded-lg text-foreground hover:bg-muted transition-all"
         >
           <LayoutDashboard size={20} />
           <span className="font-medium">Client View</span>
         </Link>
         <button
           onClick={handleLogout}
-          className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-error hover:bg-error hover:bg-opacity-10 transition-all"
+          className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-destructive hover:bg-destructive/10 transition-all"
         >
           <LogOut size={20} />
           <span className="font-medium">Logout</span>

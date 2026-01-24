@@ -48,7 +48,7 @@ export default function AdminProducts() {
     {
       header: 'Price',
       accessor: 'price',
-      render: (value: number) => `₹${value.toFixed(2)}`,
+      render: (value: number) => `₹${(value || 0).toFixed(2)}`,
     },
     {
       header: 'Status',
@@ -59,7 +59,7 @@ export default function AdminProducts() {
           'bg-warning bg-opacity-20 text-warning'
         }`}>
           {value === 'approved' ? <CheckCircle size={14} /> : <XCircle size={14} />}
-          {value.charAt(0).toUpperCase() + value.slice(1)}
+          {value ? value.charAt(0).toUpperCase() + value.slice(1) : 'Unknown'}
         </span>
       ),
     },
@@ -75,26 +75,26 @@ export default function AdminProducts() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white dark:bg-dark-surface rounded-xl p-6 shadow-lg border-l-4 border-green-500">
-          <p className="text-gray-600 dark:text-gray-400 text-sm font-medium">Total Products</p>
-          <p className="text-3xl font-bold text-gray-800 dark:text-white mt-2">{filteredProducts.length}</p>
-          <p className="text-xs text-green-600 dark:text-green-400 mt-2">Listed in catalog</p>
+        <div className="bg-card rounded-xl p-6 shadow-lg border-l-4 border-success">
+          <p className="text-muted-foreground text-sm font-medium">Total Products</p>
+          <p className="text-3xl font-bold text-card-foreground mt-2">{filteredProducts.length}</p>
+          <p className="text-xs text-success mt-2">Listed in catalog</p>
         </div>
-        <div className="bg-white dark:bg-dark-surface rounded-xl p-6 shadow-lg border-l-4 border-blue-500">
-          <p className="text-gray-600 dark:text-gray-400 text-sm font-medium">Approved</p>
-          <p className="text-3xl font-bold text-gray-800 dark:text-white mt-2">{filteredProducts.filter(p => p.modStatus === 'approved').length}</p>
-          <p className="text-xs text-blue-600 dark:text-blue-400 mt-2">Ready for sale</p>
+        <div className="bg-card rounded-xl p-6 shadow-lg border-l-4 border-primary">
+          <p className="text-muted-foreground text-sm font-medium">Approved</p>
+          <p className="text-3xl font-bold text-card-foreground mt-2">{filteredProducts.filter(p => p.modStatus === 'approved').length}</p>
+          <p className="text-xs text-primary mt-2">Ready for sale</p>
         </div>
-        <div className="bg-white dark:bg-dark-surface rounded-xl p-6 shadow-lg border-l-4 border-orange-500">
-          <p className="text-gray-600 dark:text-gray-400 text-sm font-medium">Pending Review</p>
-          <p className="text-3xl font-bold text-gray-800 dark:text-white mt-2">{filteredProducts.filter(p => p.modStatus === 'pending').length}</p>
-          <p className="text-xs text-orange-600 dark:text-orange-400 mt-2">Awaiting approval</p>
+        <div className="bg-card rounded-xl p-6 shadow-lg border-l-4 border-warning">
+          <p className="text-muted-foreground text-sm font-medium">Pending Review</p>
+          <p className="text-3xl font-bold text-card-foreground mt-2">{filteredProducts.filter(p => p.modStatus === 'pending').length}</p>
+          <p className="text-xs text-warning mt-2">Awaiting approval</p>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="bg-white dark:bg-dark-surface rounded-2xl p-8 shadow-lg border border-gray-200 dark:border-gray-700 space-y-4">
-        <h3 className="text-lg font-semibold text-gray-800 dark:text-white mb-4">Search & Filter</h3>
+      <div className="bg-card rounded-2xl p-8 shadow-lg border border-border space-y-4">
+        <h3 className="text-lg font-semibold text-card-foreground mb-4">Search & Filter</h3>
         <div className="flex gap-4 flex-col md:flex-row">
           <div className="flex-1">
             <Input
@@ -130,7 +130,7 @@ export default function AdminProducts() {
       </div>
 
       {/* Table */}
-      <div className="bg-white dark:bg-dark-surface rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+      <div className="bg-card rounded-2xl shadow-lg border border-border overflow-hidden">
         <AdminTable
           columns={columns}
           data={filteredProducts}

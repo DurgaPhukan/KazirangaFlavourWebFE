@@ -9,35 +9,33 @@ import { Button } from '@/components/common/Button';
 import { ROUTES } from '@/constants';
 import SEO from '@/components/common/SEO';
 import { ordersApi } from '@/services/api/ordersApi';
+import { AddressSelector } from '@/components/client';
+import type { Address } from '@/types';
 
 interface ShippingAddress {
-  fullName: string;
-  phone: string;
+  name: string;
+  phoneNumber: string;
   addressLine1: string;
   addressLine2: string;
   city: string;
   state: string;
-  pincode: string;
+  postalCode: string;
+  landmark?: string;
+  country?: string;
 }
 
 const Checkout: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { items, totalItems, totalPrice } = useSelector((state: RootState) => state.cart);
-  const user = useSelector((state: RootState) => state.auth.user);
+  const { user, token } = useSelector((state: RootState) => state.auth);
+  const isAuthenticated = !!token && !!user;
   
   const [currentStep, setCurrentStep] = useState(1);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [selectedAddress, setSelectedAddress] = useState<Address | null>(null);
   
-  const [shippingAddress, setShippingAddress] = useState<ShippingAddress>({
-    fullName: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim(),
-    phone: '',
-    addressLine1: '',
-    addressLine2: '',
-    city: '',
-    state: '',
-    pincode: '',
-  });
+  const [shippingAddress, setShippingAddress] = useState<ShippingAddress | null>(null);
 
   const [paymentMethod, setPaymentMethod] = useState<'cod' | 'card' | 'upi'>('cod');
 
@@ -52,76 +50,93 @@ const Checkout: React.FC = () => {
     }
   }, [items.length, navigate]);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setShippingAddress(prev => ({ ...prev, [name]: value }));
-  };
-
-  const validateShippingAddress = (): boolean => {
-    const required = ['fullName', 'phone', 'addressLine1', 'city', 'state', 'pincode'];
-    for (const field of required) {
-      if (!shippingAddress[field as keyof ShippingAddress].trim()) {
-        dispatch(addToast({
-          type: 'error',
-          message: `Please fill in ${field.replace(/([A-Z])/g, ' $1').toLowerCase()}`,
-        }));
-        return false;
-      }
-    }
-    
-    // Validate phone
-    if (!/^\d{10}$/.test(shippingAddress.phone)) {
-      dispatch(addToast({
-        type: 'error',
-        message: 'Please enter a valid 10-digit phone number',
-      }));
-      return false;
-    }
-    
-    // Validate pincode
-    if (!/^\d{6}$/.test(shippingAddress.pincode)) {
-      dispatch(addToast({
-        type: 'error',
-        message: 'Please enter a valid 6-digit pincode',
-      }));
-      return false;
-    }
-    
-    return true;
+  const handleAddressSelect = (address: Address) => {
+    setSelectedAddress(address);
+    setShippingAddress({
+      name: address.name,
+      phoneNumber: address.phoneNumber,
+      addressLine1: address.addressLine1,
+      addressLine2: address.addressLine2 || '',
+      city: address.city,
+      state: address.state,
+      postalCode: address.postalCode,
+      landmark: address.landmark,
+      country: address.country || 'India',
+    });
   };
 
   const handleContinueToPayment = () => {
-    if (validateShippingAddress()) {
-      setCurrentStep(2);
+    if (!shippingAddress || !selectedAddress) {
+      dispatch(addToast({
+        type: 'error',
+        message: 'Please select a delivery address',
+      }));
+      return;
     }
+    setCurrentStep(2);
   };
 
   const handlePlaceOrder = async () => {
+    if (!shippingAddress || !selectedAddress) {
+      dispatch(addToast({
+        type: 'error',
+        message: 'Please select a delivery address',
+      }));
+      setCurrentStep(1);
+      return;
+    }
+
+    if (!paymentMethod) {
+      dispatch(addToast({
+        type: 'error',
+        message: 'Please select a payment method',
+      }));
+      return;
+    }
+
     setIsProcessing(true);
     
     try {
-      const orderItems = items.map(item => ({
-        id: `item-${item.productId}`,
-        productId: item.productId,
-        productName: item.product.name,
-        productImage: item.product.image || item.product.images[0] || '',
-        quantity: item.quantity,
-        price: item.price,
-        total: item.price * item.quantity,
-      }));
+      // Map cart items to order items
+      const orderItems = items.map(item => {
+        console.log('Cart item:', item); // Debug log
+        const productId = item.product?._id || item.product?.id || item.productId;
+        if (!productId) {
+          throw new Error('Invalid product ID in cart');
+        }
+        return {
+          productId,
+          quantity: item.quantity,
+          price: item.price,
+        };
+      });
 
-      const orderData = {
-        userId: user?.id || 'guest',
+      const orderData: any = {
         items: orderItems,
-        subtotal: totalPrice,
-        shipping: shippingCost,
-        tax,
-        total: finalTotal,
-        status: 'pending' as const,
-        shippingAddress,
+        shippingAddressId: selectedAddress?.id, // Send address ID for backend reference
+        shippingAddress: {
+          name: shippingAddress.name,
+          phoneNumber: shippingAddress.phoneNumber,
+          addressLine1: shippingAddress.addressLine1,
+          city: shippingAddress.city,
+          state: shippingAddress.state,
+          postalCode: shippingAddress.postalCode,
+        },
         paymentMethod,
       };
 
+      // Add optional fields only if they have values
+      if (shippingAddress.addressLine2) {
+        orderData.shippingAddress.addressLine2 = shippingAddress.addressLine2;
+      }
+      if (shippingAddress.landmark) {
+        orderData.shippingAddress.landmark = shippingAddress.landmark;
+      }
+      if (shippingAddress.country) {
+        orderData.shippingAddress.country = shippingAddress.country;
+      }
+
+      console.log('Order Data:', orderData); // Debug log
       const order = await ordersApi.createOrder(orderData);
       
       dispatch(clearCart());
@@ -130,12 +145,14 @@ const Checkout: React.FC = () => {
         message: 'Order placed successfully!',
       }));
       
-      // Navigate to order confirmation
-      navigate(`/orders/${order.id}`);
-    } catch (error) {
+      // Navigate to order confirmation or orders list
+      navigate(ROUTES.ORDERS);
+    } catch (error: any) {
+      console.error('Order creation error:', error);
+      console.error('Error response:', error.response?.data);
       dispatch(addToast({
         type: 'error',
-        message: 'Failed to place order. Please try again.',
+        message: error.response?.data?.message || error.message || 'Failed to place order. Please try again.',
       }));
     } finally {
       setIsProcessing(false);
@@ -159,167 +176,66 @@ const Checkout: React.FC = () => {
             onClick={() => navigate(ROUTES.CART)}
             variant="ghost"
             size="sm"
-            className="mb-4"
+            className="mb-4 hover:bg-muted"
           >
             <FiArrowLeft className="w-4 h-4 mr-2" />
             Back to Cart
           </Button>
-          <h1 className="text-3xl font-bold">Checkout</h1>
+          <h1 className="text-3xl md:text-4xl font-bold">Secure Checkout</h1>
+          <p className="text-muted-foreground mt-2">Complete your order in simple steps</p>
         </div>
 
         {/* Progress Steps */}
-        <div className="mb-8">
-          <div className="flex items-center justify-center gap-4">
-            <div className="flex items-center gap-2">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${
-                currentStep >= 1 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
+        <div className="mb-10">
+          <div className="flex items-center justify-center gap-4 max-w-md mx-auto">
+            <div className="flex items-center gap-3">
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold transition-all ${
+                currentStep >= 1 ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/30' : 'bg-muted text-muted-foreground'
               }`}>
-                {currentStep > 1 ? <FiCheck /> : '1'}
+                {currentStep > 1 ? <FiCheck className="w-5 h-5" /> : '1'}
               </div>
-              <span className={currentStep >= 1 ? 'font-medium' : 'text-muted-foreground'}>
-                Shipping
+              <span className={`hidden sm:block ${currentStep >= 1 ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
+                Address
               </span>
             </div>
             
-            <div className="w-16 h-0.5 bg-border" />
+            <div className={`w-16 sm:w-24 h-1 rounded ${currentStep >= 2 ? 'bg-primary' : 'bg-border'}`} />
             
-            <div className="flex items-center gap-2">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${
-                currentStep >= 2 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
+            <div className="flex items-center gap-3">
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold transition-all ${
+                currentStep >= 2 ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/30' : 'bg-muted text-muted-foreground'
               }`}>
-                {currentStep > 2 ? <FiCheck /> : '2'}
+                {currentStep > 2 ? <FiCheck className="w-5 h-5" /> : '2'}
               </div>
-              <span className={currentStep >= 2 ? 'font-medium' : 'text-muted-foreground'}>
+              <span className={`hidden sm:block ${currentStep >= 2 ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
                 Payment
               </span>
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
           {/* Main Content */}
           <div className="lg:col-span-2 space-y-6">
             {/* Step 1: Shipping Address */}
             {currentStep === 1 && (
-              <div className="bg-card border border-border rounded-lg p-6">
-                <div className="flex items-center gap-3 mb-6">
-                  <FiTruck className="w-6 h-6 text-primary" />
-                  <h2 className="text-xl font-bold">Shipping Address</h2>
+              <div className="bg-card border border-border rounded-xl p-6 shadow-sm">
+                <AddressSelector
+                  selectedAddressId={selectedAddress?.id}
+                  onSelectAddress={handleAddressSelect}
+                  title="Select Delivery Address"
+                />
+
+                <div className="mt-8 flex justify-end">
+                  <Button
+                    onClick={handleContinueToPayment}
+                    disabled={!shippingAddress}
+                    size="lg"
+                    className="min-w-[200px]"
+                  >
+                    Continue to Payment
+                  </Button>
                 </div>
-
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium mb-2">
-                        Full Name *
-                      </label>
-                      <input
-                        type="text"
-                        name="fullName"
-                        value={shippingAddress.fullName}
-                        onChange={handleInputChange}
-                        className="w-full px-4 py-2 border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-                        placeholder="John Doe"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium mb-2">
-                        Phone Number *
-                      </label>
-                      <input
-                        type="tel"
-                        name="phone"
-                        value={shippingAddress.phone}
-                        onChange={handleInputChange}
-                        className="w-full px-4 py-2 border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-                        placeholder="9876543210"
-                        maxLength={10}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium mb-2">
-                      Address Line 1 *
-                    </label>
-                    <input
-                      type="text"
-                      name="addressLine1"
-                      value={shippingAddress.addressLine1}
-                      onChange={handleInputChange}
-                      className="w-full px-4 py-2 border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-                      placeholder="House No., Street Name"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium mb-2">
-                      Address Line 2
-                    </label>
-                    <input
-                      type="text"
-                      name="addressLine2"
-                      value={shippingAddress.addressLine2}
-                      onChange={handleInputChange}
-                      className="w-full px-4 py-2 border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-                      placeholder="Apartment, Suite, etc. (optional)"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium mb-2">
-                        City *
-                      </label>
-                      <input
-                        type="text"
-                        name="city"
-                        value={shippingAddress.city}
-                        onChange={handleInputChange}
-                        className="w-full px-4 py-2 border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-                        placeholder="Mumbai"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium mb-2">
-                        State *
-                      </label>
-                      <input
-                        type="text"
-                        name="state"
-                        value={shippingAddress.state}
-                        onChange={handleInputChange}
-                        className="w-full px-4 py-2 border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-                        placeholder="Maharashtra"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium mb-2">
-                        Pincode *
-                      </label>
-                      <input
-                        type="text"
-                        name="pincode"
-                        value={shippingAddress.pincode}
-                        onChange={handleInputChange}
-                        className="w-full px-4 py-2 border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-                        placeholder="400001"
-                        maxLength={6}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <Button
-                  onClick={handleContinueToPayment}
-                  size="lg"
-                  className="w-full mt-6"
-                >
-                  Continue to Payment
-                </Button>
               </div>
             )}
 
@@ -327,27 +243,32 @@ const Checkout: React.FC = () => {
             {currentStep === 2 && (
               <div className="space-y-6">
                 {/* Shipping Address Summary */}
-                <div className="bg-card border border-border rounded-lg p-6">
+                <div className="bg-card border border-border rounded-xl p-6 shadow-sm">
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-3">
-                      <FiTruck className="w-5 h-5 text-primary" />
-                      <h3 className="font-bold">Shipping Address</h3>
+                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                        <FiTruck className="w-5 h-5 text-primary" />
+                      </div>
+                      <h3 className="text-lg font-bold">Delivery Address</h3>
                     </div>
                     <Button
                       onClick={() => setCurrentStep(1)}
                       variant="ghost"
                       size="sm"
                     >
-                      Edit
+                      Change
                     </Button>
                   </div>
-                  <div className="text-sm text-muted-foreground">
-                    <p className="font-medium text-foreground">{shippingAddress.fullName}</p>
-                    <p>{shippingAddress.addressLine1}</p>
-                    {shippingAddress.addressLine2 && <p>{shippingAddress.addressLine2}</p>}
-                    <p>{shippingAddress.city}, {shippingAddress.state} - {shippingAddress.pincode}</p>
-                    <p className="mt-2">Phone: {shippingAddress.phone}</p>
-                  </div>
+                  {shippingAddress && (
+                    <div className="text-sm text-muted-foreground">
+                      <p className="font-medium text-foreground">{shippingAddress.name}</p>
+                      <p>{shippingAddress.addressLine1}</p>
+                      {shippingAddress.addressLine2 && <p>{shippingAddress.addressLine2}</p>}
+                      {shippingAddress.landmark && <p>Landmark: {shippingAddress.landmark}</p>}
+                      <p>{shippingAddress.city}, {shippingAddress.state} - {shippingAddress.postalCode}</p>
+                      <p className="mt-2">Phone: {shippingAddress.phoneNumber}</p>
+                    </div>
+                  )}
                 </div>
 
                 {/* Payment Method */}

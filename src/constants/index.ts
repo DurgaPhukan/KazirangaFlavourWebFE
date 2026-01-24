@@ -21,6 +21,7 @@ export const ROUTES = {
   WISHLIST: '/wishlist',
   PROFILE: '/profile',
   ACCOUNT_SETTINGS: '/account-settings',
+  ADDRESSES: '/addresses',
   
   // Vendor Routes
   VENDOR_DASHBOARD: '/vendor/dashboard',

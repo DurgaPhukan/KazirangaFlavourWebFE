@@ -10,7 +10,7 @@ function App() {
     <Provider store={store}>
       <ErrorBoundary>
         <ThemeProvider>
-          <Router>
+          <Router future={{ v7_startTransition: true }}>
             <ToastContainer />
             <AppRoutes />
           </Router>

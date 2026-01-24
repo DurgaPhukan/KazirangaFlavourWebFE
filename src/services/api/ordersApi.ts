@@ -1,142 +1,110 @@
-import { simulateDelay } from './config';
-import type { PaginatedResponse } from './config';
+import { apiClient } from '@/api/client';
+import { ORDER_ENDPOINTS } from '@/api/endpoints';
+import type { Order } from '@/types';
+
+export type { Order };
 
 export interface OrderItem {
-  id: string;
   productId: string;
-  productName: string;
-  productImage: string;
   quantity: number;
   price: number;
-  total: number;
 }
 
-export interface Order {
-  id: string;
-  userId: string;
+export interface CreateOrderData {
   items: OrderItem[];
-  subtotal: number;
-  shipping: number;
-  tax: number;
-  total: number;
-  status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
   shippingAddress: {
-    fullName: string;
-    phone: string;
+    name: string;
+    phoneNumber: string;
     addressLine1: string;
     addressLine2?: string;
+    landmark?: string;
     city: string;
     state: string;
-    pincode: string;
+    postalCode: string;
+    country?: string;
   };
-  paymentMethod: 'cod' | 'card' | 'upi' | 'netbanking';
-  createdAt: string;
-  updatedAt: string;
-  deliveredAt?: string;
+  billingAddress?: {
+    name: string;
+    phoneNumber: string;
+    addressLine1: string;
+    addressLine2?: string;
+    landmark?: string;
+    city: string;
+    state: string;
+    postalCode: string;
+    country?: string;
+  };
+  paymentMethod: 'card' | 'upi' | 'netbanking' | 'wallet' | 'cod';
+  notes?: string;
 }
 
-// Mock orders data
-const mockOrders: Order[] = [
-  {
-    id: 'ORD-2026-001',
-    userId: 'user-1',
-    items: [
-      {
-        id: 'item-1',
-        productId: '1',
-        productName: 'Assam Black Tea Premium',
-        productImage: 'https://images.unsplash.com/photo-1564890369478-c89ca6d9cde9?w=300',
-        quantity: 2,
-        price: 499,
-        total: 998,
-      },
-    ],
-    subtotal: 998,
-    shipping: 50,
-    tax: 99.8,
-    total: 1147.8,
-    status: 'delivered',
-    shippingAddress: {
-      fullName: 'John Doe',
-      phone: '+91 98765 43210',
-      addressLine1: '123 Main Street',
-      city: 'Guwahati',
-      state: 'Assam',
-      pincode: '781001',
-    },
-    paymentMethod: 'cod',
-    createdAt: '2026-01-15T10:30:00Z',
-    updatedAt: '2026-01-20T14:20:00Z',
-    deliveredAt: '2026-01-20T14:20:00Z',
-  },
-];
+export interface PaginatedResponse<T> {
+  data: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
 
 export const ordersApi = {
   // Get user orders
   getUserOrders: async (
-    userId: string,
+    userId: string = '',
     page: number = 1,
     pageSize: number = 10
   ): Promise<PaginatedResponse<Order>> => {
-    await simulateDelay();
-    
-    const userOrders = mockOrders.filter(o => o.userId === userId);
-    const total = userOrders.length;
-    const totalPages = Math.ceil(total / pageSize);
-    const start = (page - 1) * pageSize;
-    const data = userOrders.slice(start, start + pageSize);
-    
-    return {
-      data,
-      total,
-      page,
-      pageSize,
-      totalPages,
-    };
+    const response = await apiClient.get(ORDER_ENDPOINTS.GET_ALL, {
+      params: { page, limit: pageSize },
+    });
+
+    if (response.data.success && response.data.data) {
+      const orders = response.data.data.orders || [];
+      const pagination = response.data.data.pagination || {};
+      
+      return {
+        data: orders,
+        total: pagination.total || orders.length,
+        page: pagination.page || page,
+        pageSize: pagination.limit || pageSize,
+        totalPages: pagination.pages || Math.ceil((pagination.total || orders.length) / pageSize),
+      };
+    }
+
+    return { data: [], total: 0, page, pageSize, totalPages: 0 };
   },
   
   // Get order by ID
   getOrderById: async (orderId: string): Promise<Order> => {
-    await simulateDelay(500);
-    
-    const order = mockOrders.find(o => o.id === orderId);
-    
-    if (!order) {
-      throw new Error('Order not found');
+    const response = await apiClient.get(ORDER_ENDPOINTS.GET_BY_ID(orderId));
+
+    if (response.data.success && response.data.data) {
+      return response.data.data.order;
     }
-    
-    return order;
+
+    throw new Error('Order not found');
   },
   
   // Create order
-  createOrder: async (orderData: Omit<Order, 'id' | 'createdAt' | 'updatedAt'>): Promise<Order> => {
-    await simulateDelay(1000);
-    
-    const newOrder: Order = {
-      ...orderData,
-      id: `ORD-2026-${String(mockOrders.length + 1).padStart(3, '0')}`,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    
-    mockOrders.push(newOrder);
-    
-    return newOrder;
+  createOrder: async (orderData: CreateOrderData): Promise<Order> => {
+    const response = await apiClient.post(ORDER_ENDPOINTS.CREATE, orderData);
+
+    if (response.data.success && response.data.data) {
+      return response.data.data.order;
+    }
+
+    throw new Error(response.data.message || 'Failed to create order');
   },
   
   // Cancel order
   cancelOrder: async (orderId: string): Promise<Order> => {
-    await simulateDelay(800);
-    
-    const orderIndex = mockOrders.findIndex(o => o.id === orderId);
-    
-    if (orderIndex === -1) {
-      throw new Error('Order not found');
+    const response = await apiClient.put(`/orders/${orderId}/status`, {
+      status: 'cancelled',
+    });
+
+    if (response.data.success) {
+      return response.data.data.order;
     }
-    
-    mockOrders[orderIndex].status = 'cancelled';
-    mockOrders[orderIndex].updatedAt = new Date().toISOString();
-    
-    return mockOrders[orderIndex];
+
+    throw new Error(response.data.message || 'Failed to cancel order');
   },
 };

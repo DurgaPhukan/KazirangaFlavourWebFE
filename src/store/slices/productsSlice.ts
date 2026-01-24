@@ -140,7 +140,7 @@ const productsSlice = createSlice({
       })
       .addCase(fetchFeaturedProducts.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.featured = action.payload;
+        state.featured = action.payload.data || action.payload;
       })
       .addCase(fetchFeaturedProducts.rejected, (state, action) => {
         state.isLoading = false;

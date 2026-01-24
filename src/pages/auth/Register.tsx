@@ -70,7 +70,16 @@ export default function Register() {
         type: 'success',
         message: 'Account created successfully! Welcome aboard!',
       }));
-      navigate('/');
+      
+      // Check if there's a redirect path from checkout
+      const redirectPath = sessionStorage.getItem('redirectAfterLogin');
+      
+      if (redirectPath) {
+        sessionStorage.removeItem('redirectAfterLogin');
+        navigate(redirectPath);
+      } else {
+        navigate('/');
+      }
     } catch (error: any) {
       dispatch(addToast({
         type: 'error',

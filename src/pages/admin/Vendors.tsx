@@ -42,7 +42,7 @@ export default function AdminVendors() {
           value === 'active' ? 'bg-success bg-opacity-20 text-success' :
           'bg-error bg-opacity-20 text-error'
         }`}>
-          {value.charAt(0).toUpperCase() + value.slice(1)}
+          {value ? value.charAt(0).toUpperCase() + value.slice(1) : 'Unknown'}
         </span>
       ),
     },
@@ -72,7 +72,7 @@ export default function AdminVendors() {
       </div>
 
       {/* Table */}
-      <div className="bg-white dark:bg-dark-surface rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+      <div className="bg-card rounded-2xl shadow-lg border border-border overflow-hidden">
         <AdminTable
           columns={columns}
           data={vendorsWithStats}

@@ -1,7 +1,6 @@
-import { simulateDelay } from './config';
-import type { PaginatedResponse } from './config';
-import { dummyProducts } from '@/constants/dummyData';
-import type { Product } from '@/types';
+import { apiClient } from '@/api/client';
+import { PRODUCT_ENDPOINTS } from '@/api/endpoints';
+import type { Product, ApiResponse } from '@/types';
 
 export type { Product };
 
@@ -12,106 +11,121 @@ export interface ProductFilters {
   rating?: number;
   search?: string;
   sortBy?: 'price-asc' | 'price-desc' | 'rating' | 'newest' | 'featured';
+  page?: number;
+  pageSize?: number;
+}
+
+export interface PaginatedResponse<T> {
+  data: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
 }
 
 export const productsApi = {
   // Get all products with filters and pagination
   getProducts: async (
-    filters?: ProductFilters,
     page: number = 1,
-    pageSize: number = 12
+    pageSize: number = 12,
+    filters?: ProductFilters
   ): Promise<PaginatedResponse<Product>> => {
-    await simulateDelay();
-    
-    let filtered = [...dummyProducts];
-    
-    // Apply filters
-    if (filters?.search) {
-      const searchLower = filters.search.toLowerCase();
-      filtered = filtered.filter(p => 
-        p.name.toLowerCase().includes(searchLower) ||
-        p.description.toLowerCase().includes(searchLower)
-      );
-    }
-    
-    if (filters?.category) {
-      filtered = filtered.filter(p => p.category === filters.category);
-    }
-    
-    if (filters?.priceMin !== undefined) {
-      filtered = filtered.filter(p => p.price >= filters.priceMin!);
-    }
-    
-    if (filters?.priceMax !== undefined) {
-      filtered = filtered.filter(p => p.price <= filters.priceMax!);
-    }
-    
-    if (filters?.rating) {
-      filtered = filtered.filter(p => p.rating >= filters.rating!);
-    }
-    
-    // Apply sorting
-    if (filters?.sortBy) {
-      switch (filters.sortBy) {
-        case 'price-asc':
-          filtered.sort((a, b) => a.price - b.price);
-          break;
-        case 'price-desc':
-          filtered.sort((a, b) => b.price - a.price);
-          break;
-        case 'rating':
-          filtered.sort((a, b) => b.rating - a.rating);
-          break;
-        case 'newest':
-          filtered.sort((a, b) => b.id.localeCompare(a.id));
-          break;
-        case 'featured':
-          filtered.sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0));
-          break;
-      }
-    }
-    
-    const total = filtered.length;
-    const totalPages = Math.ceil(total / pageSize);
-    const start = (page - 1) * pageSize;
-    const data = filtered.slice(start, start + pageSize);
-    
-    return {
-      data,
-      total,
-      page,
-      pageSize,
-      totalPages,
+    const params: any = {
+      page: String(filters?.page || page),
+      limit: String(filters?.pageSize || pageSize),
     };
+
+    if (filters?.search) params.q = filters.search;
+    if (filters?.category) params.category = filters.category;
+    if (filters?.priceMin !== undefined) params.minPrice = String(filters.priceMin);
+    if (filters?.priceMax !== undefined) params.maxPrice = String(filters.priceMax);
+    if (filters?.rating !== undefined) params.rating = String(filters.rating);
+    if (filters?.sortBy) {
+      // Map frontend sort to backend sort
+      const sortMap: Record<string, string> = {
+        'price-asc': 'price_asc',
+        'price-desc': 'price_desc',
+        'rating': 'rating_desc',
+        'newest': 'createdAt_desc',
+        'featured': 'soldCount_desc',
+      };
+      params.sort = sortMap[filters.sortBy] || 'createdAt_desc';
+    }
+
+    const response = await apiClient.get(PRODUCT_ENDPOINTS.GET_ALL, { params });
+    const data = response.data as ApiResponse<any>;
+
+    if (data.success && data.pagination) {
+      // Backend returns: { success, data: [], pagination: { total, page, limit, pages } }
+      return {
+        data: data.data || [],
+        total: data.pagination.total,
+        page: data.pagination.page,
+        pageSize: data.pagination.limit,
+        totalPages: data.pagination.pages,
+      };
+    }
+
+    return { data: [], total: 0, page: 1, pageSize, totalPages: 0 };
   },
   
   // Get single product by ID
   getProductById: async (id: string): Promise<Product> => {
-    await simulateDelay(500);
-    const product = dummyProducts.find(p => p.id === id);
-    
-    if (!product) {
-      throw new Error('Product not found');
+    const response = await apiClient.get(PRODUCT_ENDPOINTS.GET_BY_ID(id));
+    const data = response.data as ApiResponse<any>;
+
+    if (data.success) {
+      return data.data.product || data.data;
     }
-    
-    return product;
+
+    throw new Error('Product not found');
   },
   
-  // Get featured products
-  getFeaturedProducts: async (limit: number = 8): Promise<Product[]> => {
-    await simulateDelay(600);
-    return dummyProducts.filter(p => p.isFeatured).slice(0, limit);
+  // Get featured products (using trending as featured)
+  getFeaturedProducts: async (page: number = 1, limit: number = 8): Promise<PaginatedResponse<Product>> => {
+    const response = await apiClient.get(PRODUCT_ENDPOINTS.GET_TRENDING, {
+      params: { limit },
+    });
+    const data = response.data as ApiResponse<any>;
+
+    if (data.success) {
+      const products = data.data.products || [];
+      
+      return {
+        data: products,
+        total: products.length,
+        page: 1,
+        pageSize: limit,
+        totalPages: 1,
+      };
+    }
+
+    return { data: [], total: 0, page: 1, pageSize: limit, totalPages: 0 };
   },
   
-  // Get related products
+  // Get related products (products from same category)
   getRelatedProducts: async (productId: string, limit: number = 4): Promise<Product[]> => {
-    await simulateDelay(500);
-    const product = dummyProducts.find(p => p.id === productId);
-    
-    if (!product) return [];
-    
-    return dummyProducts
-      .filter(p => p.id !== productId && p.category === product.category)
-      .slice(0, limit);
+    try {
+      // First get the product to know its category
+      const product = await productsApi.getProductById(productId);
+      
+      if (product.categoryId) {
+        const response = await apiClient.get(
+          PRODUCT_ENDPOINTS.GET_BY_CATEGORY(product.categoryId),
+          { params: { page: 1, limit: limit + 1 } }
+        );
+        const data = response.data as ApiResponse<any>;
+
+        if (data.success) {
+          const products = data.data.products || [];
+          // Filter out the current product and limit results
+          return products.filter((p: Product) => p.id !== productId).slice(0, limit);
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching related products:', error);
+    }
+
+    return [];
   },
 };

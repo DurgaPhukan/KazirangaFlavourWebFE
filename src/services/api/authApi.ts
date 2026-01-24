@@ -1,14 +1,6 @@
-import { simulateDelay, ApiError } from './config';
-
-export interface User {
-  id: string;
-  email: string;
-  name: string;
-  phone?: string;
-  avatar?: string;
-  role: 'customer' | 'vendor' | 'admin';
-  createdAt: string;
-}
+import { apiClient } from '@/api/client';
+import { AUTH_ENDPOINTS } from '@/api/endpoints';
+import type { User as UserType, ApiResponse } from '@/types';
 
 export interface LoginCredentials {
   email: string;
@@ -16,99 +8,105 @@ export interface LoginCredentials {
 }
 
 export interface RegisterData {
-  name: string;
   email: string;
   password: string;
-  phone?: string;
+  firstName: string;
+  lastName: string;
+  phoneNumber: string;
+  role?: 'customer' | 'vendor';
 }
 
 export interface AuthResponse {
-  user: User;
+  user: UserType;
   token: string;
 }
 
-// Mock user data
-const mockUsers: User[] = [
-  {
-    id: 'user-1',
-    email: 'customer@example.com',
-    name: 'John Doe',
-    phone: '+91 98765 43210',
-    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=John',
-    role: 'customer',
-    createdAt: new Date().toISOString(),
-  },
-];
-
 export const authApi = {
-  // Login
-  login: async (credentials: LoginCredentials): Promise<AuthResponse> => {
-    await simulateDelay(1000);
+  // Login user
+  login: async (email: string, password: string): Promise<AuthResponse> => {
+    const response = await apiClient.post(AUTH_ENDPOINTS.LOGIN, { email, password });
+    const data = response.data as ApiResponse<AuthResponse>;
     
-    const user = mockUsers.find(u => u.email === credentials.email);
-    
-    if (!user || credentials.password !== 'password123') {
-      throw new ApiError('Invalid email or password', 401);
+    if (data.success && data.data) {
+      return data.data;
     }
     
-    return {
-      user,
-      token: 'mock-jwt-token-' + Date.now(),
-    };
+    throw new Error(data.message || 'Login failed');
   },
-  
-  // Register
+
+  // Register new user
   register: async (data: RegisterData): Promise<AuthResponse> => {
-    await simulateDelay(1200);
+    const response = await apiClient.post(AUTH_ENDPOINTS.REGISTER, data);
+    const apiData = response.data as ApiResponse<AuthResponse>;
     
-    // Check if email already exists
-    if (mockUsers.some(u => u.email === data.email)) {
-      throw new ApiError('Email already exists', 400);
+    if (apiData.success && apiData.data) {
+      return apiData.data;
     }
     
-    const newUser: User = {
-      id: 'user-' + Date.now(),
-      email: data.email,
-      name: data.name,
-      phone: data.phone,
-      avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${data.name}`,
-      role: 'customer',
-      createdAt: new Date().toISOString(),
-    };
-    
-    mockUsers.push(newUser);
-    
-    return {
-      user: newUser,
-      token: 'mock-jwt-token-' + Date.now(),
-    };
+    throw new Error(apiData.message || 'Registration failed');
   },
-  
+
   // Get current user
-  getCurrentUser: async (): Promise<User> => {
-    await simulateDelay(500);
+  getCurrentUser: async (): Promise<UserType> => {
+    const response = await apiClient.get('/auth/me');
+    const data = response.data as ApiResponse<any>;
     
-    // Return first user as logged in user
-    return mockUsers[0];
-  },
-  
-  // Update profile
-  updateProfile: async (userId: string, data: Partial<User>): Promise<User> => {
-    await simulateDelay(800);
-    
-    const userIndex = mockUsers.findIndex(u => u.id === userId);
-    
-    if (userIndex === -1) {
-      throw new ApiError('User not found', 404);
+    if (data.success) {
+      const user = data.data.user;
+      localStorage.setItem('user', JSON.stringify(user));
+      return user;
     }
     
-    mockUsers[userIndex] = { ...mockUsers[userIndex], ...data };
-    
-    return mockUsers[userIndex];
+    throw new Error('Failed to fetch user');
   },
-  
-  // Logout
+
+  // Update profile
+  updateProfile: async (data: Partial<UserType>): Promise<UserType> => {
+    const response = await apiClient.put('/user/profile', data);
+    const apiData = response.data as ApiResponse<any>;
+    
+    if (apiData.success) {
+      const user = apiData.data.user;
+      localStorage.setItem('user', JSON.stringify(user));
+      return user;
+    }
+    
+    throw new Error(apiData.message || 'Failed to update profile');
+  },
+
+  // Logout user
   logout: async (): Promise<void> => {
-    await simulateDelay(300);
+    try {
+      await apiClient.post(AUTH_ENDPOINTS.LOGOUT);
+    } catch (error) {
+      console.error('Logout error:', error);
+    } finally {
+      // Clear local storage
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+    }
+  },
+
+  // Get stored user from localStorage
+  getStoredUser: (): UserType | null => {
+    const userStr = localStorage.getItem('user');
+    if (userStr) {
+      try {
+        return JSON.parse(userStr);
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  },
+
+  // Get stored token
+  getStoredToken: (): string | null => {
+    return localStorage.getItem('token');
+  },
+
+  // Check if user is authenticated
+  isAuthenticated: (): boolean => {
+    return !!localStorage.getItem('token');
   },
 };

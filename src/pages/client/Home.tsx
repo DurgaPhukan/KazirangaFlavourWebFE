@@ -1,14 +1,19 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
-import { dummyProducts, dummyCategories } from '@/constants/dummyData';
 import { ChevronLeft, ChevronRight, Truck, Award, Lock, Gift, Headphones } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { FiArrowRight } from 'react-icons/fi';
-import { Button, SEO, ScrollToTop } from '@/components/common';
+import { Button, SEO, ScrollToTop, Loader } from '@/components/common';
 import ProductCard from '@/components/client/ProductCard';
+import { productsApi } from '@/services/api/productsApi';
+import { categoryApi } from '@/services/api/categoryApi';
+import type { Product, Category } from '@/types';
 
 const Home: React.FC = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
+  const [showcaseCategories, setShowcaseCategories] = useState<Category[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   const bannerSlides = [
     {
@@ -42,8 +47,26 @@ const Home: React.FC = () => {
     setCurrentSlide((prev) => (prev - 1 + bannerSlides.length) % bannerSlides.length);
   };
 
-  const featuredProducts = dummyProducts.filter((p) => p.isFeatured).slice(0, 8);
-  const showcaseCategories = dummyCategories.slice(0, 6);
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        const [productsResponse, categoriesResponse] = await Promise.all([
+          productsApi.getFeaturedProducts(1, 8),
+          categoryApi.getCategories(1, 6),
+        ]);
+        
+        setFeaturedProducts(productsResponse.data || []);
+        setShowcaseCategories(categoriesResponse.data || []);
+      } catch (error) {
+        console.error('Error fetching home page data:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
 
   return (
     <>
@@ -171,14 +194,24 @@ const Home: React.FC = () => {
 
             {/* Horizontal Scroll Products */}
             <div className="relative">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                {featuredProducts.map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                  />
-                ))}
-              </div>
+              {isLoading ? (
+                <div className="flex justify-center items-center py-12">
+                  <Loader />
+                </div>
+              ) : featuredProducts.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                  {featuredProducts.map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-12">
+                  <p className="text-muted-foreground">No featured products available</p>
+                </div>
+              )}
             </div>
           </div>
         </section>
@@ -200,30 +233,40 @@ const Home: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-5">
-              {showcaseCategories.map((category) => (
-                <Link
-                  key={category.id}
-                  to={`/products?category=${category.slug}`}
-                  className="group"
-                >
-                  <Card className="h-full overflow-hidden hover:shadow-lg transition-all duration-300 border border-border">
-                    <CardContent className="p-0 flex flex-col h-full">
-                      <div className="aspect-square overflow-hidden bg-muted">
-                        <img
-                          src={category.image}
-                          alt={category.name}
-                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                        />
-                      </div>
-                      <div className="p-3 text-center flex-1 flex items-center justify-center">
-                        <p className="font-medium text-foreground text-sm group-hover:text-primary transition">
-                          {category.name}
-                        </p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </Link>
-              ))}
+              {isLoading ? (
+                <div className="col-span-full flex justify-center items-center py-12">
+                  <Loader />
+                </div>
+              ) : showcaseCategories.length > 0 ? (
+                showcaseCategories.map((category) => (
+                  <Link
+                    key={category.id}
+                    to={`/products?category=${category.slug}`}
+                    className="group"
+                  >
+                    <Card className="h-full overflow-hidden hover:shadow-lg transition-all duration-300 border border-border">
+                      <CardContent className="p-0 flex flex-col h-full">
+                        <div className="aspect-square overflow-hidden bg-muted">
+                          <img
+                            src={category.image}
+                            alt={category.name}
+                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                          />
+                        </div>
+                        <div className="p-3 text-center flex-1 flex items-center justify-center">
+                          <p className="font-medium text-foreground text-sm group-hover:text-primary transition">
+                            {category.name}
+                          </p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                ))
+              ) : (
+                <div className="col-span-full text-center py-12">
+                  <p className="text-muted-foreground">No categories available</p>
+                </div>
+              )}
             </div>
           </div>
         </section>

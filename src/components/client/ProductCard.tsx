@@ -63,7 +63,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
       {/* Image Container */}
       <div className="relative overflow-hidden bg-muted aspect-square">
         <img
-          src={product.image}
+          src={product.image || product.images?.[0] || '/placeholder-product.jpg'}
           alt={product.name}
           className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-110"
         />
@@ -86,11 +86,13 @@ const ProductCard: React.FC<ProductCardProps> = ({
         <button
           onClick={handleWishlistClick}
           className="absolute top-3 right-3 p-2 rounded-full bg-white shadow-md hover:bg-gray-100 transition"
+          aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
         >
           <Heart
             className={`h-5 w-5 transition-colors ${
               isWishlisted ? 'fill-red-500 text-red-500' : 'text-gray-500'
             }`}
+            aria-hidden="true"
           />
         </button>
 

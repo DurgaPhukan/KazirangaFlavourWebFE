@@ -71,8 +71,8 @@ export default function VendorVerification() {
           ))}
         </div>
       ) : (
-        <div className="bg-white dark:bg-dark-surface rounded-2xl p-12 text-center shadow-lg border border-gray-200 dark:border-gray-700">
-          <p className="text-gray-600 dark:text-gray-400 text-lg">
+        <div className="bg-card rounded-2xl p-12 text-center shadow-lg border border-border">
+          <p className="text-muted-foreground text-lg">
             No pending vendor applications
           </p>
         </div>

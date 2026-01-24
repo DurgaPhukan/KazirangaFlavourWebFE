@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import { Mail, Phone, MapPin, Clock, Send } from 'lucide-react';
-import Header from '@/layout/Header';
-import Footer from '@/layout/Footer';
 import { Input, Button } from '@/components/common';
 
 export default function Contact() {
@@ -72,14 +70,12 @@ export default function Contact() {
 
   return (
     <div className="min-h-screen bg-light-bg dark:bg-dark-bg">
-      <Header />
-
       <main>
         {/* Hero Section */}
-        <section className="bg-gradient-to-r from-primary to-primary-dark text-white py-16 md:py-24">
+        <section className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground py-16 md:py-24">
           <div className="max-w-5xl mx-auto px-4 text-center">
             <h1 className="text-4xl md:text-5xl font-bold mb-6">Get in Touch</h1>
-            <p className="text-lg md:text-xl text-gray-100">
+            <p className="text-lg md:text-xl text-primary-foreground/80">
               We'd love to hear from you. Send us a message and we'll respond as soon as possible.
             </p>
           </div>
@@ -264,8 +260,6 @@ export default function Contact() {
           </div>
         </section>
       </main>
-
-      <Footer />
     </div>
   );
 }

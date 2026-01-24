@@ -6,10 +6,11 @@ import { cn } from '@/lib/utils';
 interface InputProps extends React.ComponentProps<'input'> {
   label?: string;
   icon?: React.ReactNode;
+  error?: string;
 }
 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ label, icon, className, id, ...props }, ref) => {
+  ({ label, icon, error, className, id, ...props }, ref) => {
     const inputElement = (
       <div className={cn('relative w-full', icon && 'has-[input]:pl-10')}>
         {icon && (
@@ -20,9 +21,12 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         <ShadcnInput
           ref={ref}
           id={id}
-          className={cn(icon && 'pl-10', className)}
+          className={cn(icon && 'pl-10', error && 'border-red-500 focus-visible:ring-red-500', className)}
           {...props}
         />
+        {error && (
+          <p className="text-sm text-red-500 mt-1">{error}</p>
+        )}
       </div>
     );
 

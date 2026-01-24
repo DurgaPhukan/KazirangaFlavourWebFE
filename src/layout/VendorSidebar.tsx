@@ -58,26 +58,26 @@ export default function VendorSidebar() {
             <span className="text-white font-bold text-lg">K</span>
           </div>
           <div>
-            <h2 className="font-bold text-light-text dark:text-dark-text">Kaziranga</h2>
-            <p className="text-xs text-light-text-secondary dark:text-dark-text-secondary">Vendor Portal</p>
+            <h2 className="font-bold text-foreground">Kaziranga</h2>
+            <p className="text-xs text-muted-foreground">Vendor Portal</p>
           </div>
         </Link>
 
         {/* Vendor Profile */}
-        <div className="flex items-center gap-3 p-3 bg-light-bg dark:bg-dark-bg rounded-lg">
+        <div className="flex items-center gap-3 p-3 bg-muted rounded-lg">
           <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center">
-            <User size={20} className="text-white" />
+            <User size={20} className="text-primary-foreground" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-semibold text-light-text dark:text-dark-text truncate">
+            <p className="font-semibold text-foreground truncate">
               {user?.firstName} {user?.lastName}
             </p>
-            <p className="text-xs text-light-text-secondary dark:text-dark-text-secondary">
+            <p className="text-xs text-muted-foreground">
               Vendor Account
             </p>
           </div>
-          <button className="p-1 hover:bg-light-surface dark:hover:bg-dark-surface rounded">
-            <Bell size={18} className="text-light-text-secondary dark:text-dark-text-secondary" />
+          <button className="p-1 hover:bg-muted/80 rounded">
+            <Bell size={18} className="text-muted-foreground" />
           </button>
         </div>
       </div>
@@ -91,8 +91,8 @@ export default function VendorSidebar() {
             onClick={() => setIsMobileMenuOpen(false)}
             className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
               isActive(item.path)
-                ? 'bg-primary text-white shadow-md'
-                : 'text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg'
+                ? 'bg-primary text-primary-foreground shadow-md font-semibold'
+                : 'text-foreground hover:bg-muted'
             }`}
           >
             {item.icon}
@@ -102,17 +102,17 @@ export default function VendorSidebar() {
       </nav>
 
       {/* Bottom Actions */}
-      <div className="p-4 border-t border-light-border dark:border-dark-border space-y-2">
+      <div className="p-4 border-t border-border space-y-2">
         <Link
           to="/"
-          className="flex items-center gap-3 px-4 py-3 rounded-lg text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-all"
+          className="flex items-center gap-3 px-4 py-3 rounded-lg text-foreground hover:bg-muted transition-all"
         >
           <LayoutDashboard size={20} />
           <span className="font-medium">Client View</span>
         </Link>
         <button
           onClick={handleLogout}
-          className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-error hover:bg-error hover:bg-opacity-10 transition-all"
+          className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-destructive hover:bg-destructive/10 transition-all"
         >
           <LogOut size={20} />
           <span className="font-medium">Logout</span>

@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { ChevronDown, Download, Eye, RotateCcw } from 'lucide-react';
-import Header from '@/layout/Header';
-import Footer from '@/layout/Footer';
-import { Button } from '@/components/common';
-import { dummyOrders } from '@/constants/dummyData';
+import { Button, Loader } from '@/components/common';
+import { ordersApi } from '@/services/api/ordersApi';
+import type { Order } from '@/types';
+import { ROUTES } from '@/constants';
 
 type OrderStatus = 'all' | 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
 
@@ -18,26 +19,24 @@ interface OrderItemDetail {
 export default function Orders() {
   const [selectedFilter, setSelectedFilter] = useState<OrderStatus>('all');
   const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const orders = dummyOrders.map((order, idx) => ({
-    ...order,
-    items: [
-      {
-        id: '1',
-        name: idx === 0 ? 'Premium Assam Black Tea' : 'Kasturi Masala Mix',
-        price: idx === 0 ? 450 : 280,
-        quantity: idx === 0 ? 2 : 1,
-        image: 'https://via.placeholder.com/80',
-      },
-      ...(idx === 1 ? [{
-        id: '2',
-        name: 'Bamboo Handicraft Bowl',
-        price: 599,
-        quantity: 1,
-        image: 'https://via.placeholder.com/80',
-      }] : []),
-    ] as OrderItemDetail[],
-  }));
+  useEffect(() => {
+    const fetchOrders = async () => {
+      try {
+        setIsLoading(true);
+        const response = await ordersApi.getUserOrders('', 1, 50);
+        setOrders(response.data || []);
+      } catch (error) {
+        console.error('Error fetching orders:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchOrders();
+  }, []);
 
   const filteredOrders = selectedFilter === 'all'
     ? orders
@@ -75,8 +74,6 @@ export default function Orders() {
 
   return (
     <div className="min-h-screen bg-light-bg dark:bg-dark-bg">
-      <Header />
-
       <main className="max-w-5xl mx-auto px-4 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-light-text dark:text-dark-text mb-2">
@@ -105,7 +102,11 @@ export default function Orders() {
         </div>
 
         {/* Orders List */}
-        {filteredOrders.length === 0 ? (
+        {isLoading ? (
+          <div className="flex justify-center items-center py-12">
+            <Loader />
+          </div>
+        ) : filteredOrders.length === 0 ? (
           <div className="bg-light-surface dark:bg-dark-surface rounded-lg p-12 text-center">
             <p className="text-light-text-secondary dark:text-dark-text-secondary text-lg">
               No {selectedFilter === 'all' ? 'orders' : `${selectedFilter} orders`} yet
@@ -283,10 +284,12 @@ export default function Orders() {
 
                     {/* Actions */}
                     <div className="flex gap-3">
-                      <Button variant="secondary" className="flex-1">
-                        <Eye size={18} />
-                        Track Order
-                      </Button>
+                      <Link to={`/orders/${order.id}`} className="flex-1">
+                        <Button variant="secondary" className="w-full flex items-center justify-center gap-2">
+                          <Eye size={18} />
+                          View Details
+                        </Button>
+                      </Link>
                       {order.status === 'delivered' && (
                         <Button variant="secondary" className="flex-1">
                           <RotateCcw size={18} />
@@ -305,8 +308,6 @@ export default function Orders() {
           </div>
         )}
       </main>
-
-      <Footer />
     </div>
   );
 }

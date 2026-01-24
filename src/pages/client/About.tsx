@@ -1,6 +1,4 @@
 import { Target, Award, Leaf, Heart } from 'lucide-react';
-import Header from '@/layout/Header';
-import Footer from '@/layout/Footer';
 import { Button } from '@/components/common';
 
 export default function About() {
@@ -54,14 +52,12 @@ export default function About() {
 
   return (
     <div className="min-h-screen bg-light-bg dark:bg-dark-bg">
-      <Header />
-
       <main>
         {/* Hero Section */}
-        <section className="bg-gradient-to-r from-primary to-primary-dark text-white py-16 md:py-24">
+        <section className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground py-16 md:py-24">
           <div className="max-w-5xl mx-auto px-4 text-center">
             <h1 className="text-4xl md:text-5xl font-bold mb-6">About Kaziranga Flavours</h1>
-            <p className="text-lg md:text-xl text-gray-100 mb-8 max-w-2xl mx-auto">
+            <p className="text-lg md:text-xl text-primary-foreground/80 mb-8 max-w-2xl mx-auto">
               Bringing authentic ethnic flavors from the heart of Assam to your doorstep since 2009.
             </p>
           </div>
@@ -178,20 +174,18 @@ export default function About() {
         </section>
 
         {/* CTA Section */}
-        <section className="bg-gradient-to-r from-primary to-primary-dark text-white py-16">
+        <section className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground py-16">
           <div className="max-w-4xl mx-auto px-4 text-center">
             <h2 className="text-3xl font-bold mb-6">Experience Authenticity</h2>
-            <p className="text-lg mb-8 text-gray-100">
+            <p className="text-lg mb-8 text-primary-foreground/80">
               Join thousands of customers discovering the true taste of Assam with Kaziranga Flavours.
             </p>
-            <Button className="bg-white text-primary hover:bg-gray-100">
+            <Button className="bg-background text-primary hover:bg-muted">
               Start Shopping Now
             </Button>
           </div>
         </section>
       </main>
-
-      <Footer />
     </div>
   );
 }

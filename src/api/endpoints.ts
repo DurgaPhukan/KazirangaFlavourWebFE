@@ -45,16 +45,17 @@ export const ORDER_ENDPOINTS = {
 
 // User Endpoints
 export const USER_ENDPOINTS = {
-  GET_PROFILE: '/users/profile',
-  UPDATE_PROFILE: '/users/profile',
-  GET_ADDRESSES: '/users/addresses',
-  ADD_ADDRESS: '/users/addresses',
-  UPDATE_ADDRESS: (id: string) => `/users/addresses/${id}`,
-  DELETE_ADDRESS: (id: string) => `/users/addresses/${id}`,
-  GET_WISHLIST: '/users/wishlist',
-  ADD_TO_WISHLIST: '/users/wishlist',
-  REMOVE_FROM_WISHLIST: (productId: string) => `/users/wishlist/${productId}`,
-  CHANGE_PASSWORD: '/users/change-password',
+  GET_PROFILE: '/user/profile',
+  UPDATE_PROFILE: '/user/profile',
+  GET_ADDRESSES: '/user/addresses',
+  GET_ADDRESS: (id: string) => `/user/addresses/${id}`,
+  ADD_ADDRESS: '/user/addresses',
+  UPDATE_ADDRESS: (id: string) => `/user/addresses/${id}`,
+  DELETE_ADDRESS: (id: string) => `/user/addresses/${id}`,
+  GET_WISHLIST: '/user/wishlist',
+  ADD_TO_WISHLIST: '/user/wishlist',
+  REMOVE_FROM_WISHLIST: (productId: string) => `/user/wishlist/${productId}`,
+  CHANGE_PASSWORD: '/user/change-password',
 };
 
 // Vendor Endpoints
@@ -66,6 +67,7 @@ export const VENDOR_ENDPOINTS = {
   DELETE_PRODUCT: (id: string) => `/vendor/products/${id}`,
   GET_ORDERS: '/vendor/orders',
   GET_ANALYTICS: '/vendor/analytics',
+  UPDATE_PROFILE: '/vendor/profile',
   UPDATE_INVENTORY: (productId: string) => `/vendor/inventory/${productId}`,
 };
 
@@ -79,6 +81,7 @@ export const ADMIN_ENDPOINTS = {
   GET_VENDORS: '/admin/vendors',
   VERIFY_VENDOR: (id: string) => `/admin/vendors/${id}/verify`,
   GET_PRODUCTS: '/admin/products',
+  TOGGLE_PRODUCT_STATUS: (id: string) => `/admin/products/${id}/toggle-status`,
   GET_ORDERS: '/admin/orders',
   GET_ANALYTICS: '/admin/analytics',
 };
@@ -86,6 +89,7 @@ export const ADMIN_ENDPOINTS = {
 // Category Endpoints
 export const CATEGORY_ENDPOINTS = {
   GET_ALL: '/categories',
+  GET_BY_ID: (id: string) => `/categories/${id}`,
   CREATE: '/categories',
   UPDATE: (id: string) => `/categories/${id}`,
   DELETE: (id: string) => `/categories/${id}`,

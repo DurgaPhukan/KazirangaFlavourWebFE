@@ -1,25 +1,38 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Search, Plus, Edit, Trash2, Eye, Filter, Download, Upload, Package } from 'lucide-react';
-import { Button, Input } from '@/components/common';
-import { dummyProducts } from '@/constants/dummyData';
+import { Button, Input, Loader } from '@/components/common';
+import { vendorApi } from '@/services/api/vendorApi';
 import { Link } from 'react-router-dom';
+import type { Product } from '@/types';
 
 export default function VendorProducts() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterCategory, setFilterCategory] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
   const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const products = dummyProducts.map(p => ({
-    ...p,
-    quantity: Math.floor(Math.random() * 100) + 1,
-    status: Math.random() > 0.2 ? 'active' : 'inactive',
-  }));
+  useEffect(() => {
+    fetchProducts();
+  }, []);
+
+  const fetchProducts = async () => {
+    try {
+      setIsLoading(true);
+      const response = await vendorApi.getProducts(1, 100);
+      setProducts(response.products || []);
+    } catch (error) {
+      console.error('Error fetching products:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const filteredProducts = products.filter(p => {
     const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesCategory = filterCategory === 'all' || p.category === filterCategory;
-    const matchesStatus = filterStatus === 'all' || p.status === filterStatus;
+    const matchesStatus = filterStatus === 'all' || (p as any).status === filterStatus;
     return matchesSearch && matchesCategory && matchesStatus;
   });
 
@@ -39,10 +52,18 @@ export default function VendorProducts() {
 
   const stats = [
     { label: 'Total Products', value: products.length, color: 'text-primary' },
-    { label: 'Active', value: products.filter(p => p.status === 'active').length, color: 'text-success' },
-    { label: 'Low Stock', value: products.filter(p => p.quantity < 10).length, color: 'text-warning' },
-    { label: 'Out of Stock', value: products.filter(p => p.quantity === 0).length, color: 'text-error' },
+    { label: 'Active', value: products.filter(p => (p as any).status === 'active').length, color: 'text-success' },
+    { label: 'Low Stock', value: products.filter(p => p.stock < 10).length, color: 'text-warning' },
+    { label: 'Out of Stock', value: products.filter(p => p.stock === 0).length, color: 'text-error' },
   ];
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

@@ -53,9 +53,9 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-8 pb-10">
       {/* Header Section with Gradient */}
-      <div className="bg-gradient-to-r from-error to-error/80 rounded-2xl p-8 text-white shadow-lg">
+      <div className="bg-gradient-to-r from-primary to-primary/80 rounded-2xl p-8 text-primary-foreground shadow-lg">
         <h1 className="text-4xl font-bold mb-2">Welcome back, Admin! 👋</h1>
-        <p className="text-red-100 text-lg">
+        <p className="text-primary-foreground/80 text-lg">
           Here's your platform performance overview for the last 30 days
         </p>
       </div>
@@ -78,10 +78,10 @@ export default function AdminDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {pendingActions.map((action, idx) => (
           <Link key={idx} to={action.link}>
-            <div className={`p-4 rounded-lg border-2 border-${action.color} bg-${action.color} bg-opacity-10 hover:bg-opacity-20 transition-all cursor-pointer`}>
+            <div className={`p-4 rounded-lg border-2 border-${action.color} bg-${action.color}/10 hover:bg-${action.color}/20 transition-all cursor-pointer`}>
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary mb-1">
+                  <p className="text-sm text-muted-foreground mb-1">
                     {action.title}
                   </p>
                   <p className={`text-3xl font-bold text-${action.color}`}>
@@ -98,18 +98,18 @@ export default function AdminDashboard() {
       {/* Quick Actions using shadcn Card */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Link to="/admin/products">
-          <Card className="hover:shadow-lg transition-all hover:scale-105 border-l-4 border-l-purple-500 cursor-pointer">
+          <Card className="hover:shadow-lg transition-all hover:scale-105 border-l-4 border-l-secondary cursor-pointer">
             <CardContent className="pt-6 text-center">
-              <div className="text-4xl mb-4 bg-purple-500 w-16 h-16 rounded-full flex items-center justify-center mx-auto">
+              <div className="text-4xl mb-4 bg-secondary w-16 h-16 rounded-full flex items-center justify-center mx-auto">
                 <Package className="w-8 h-8 text-white" />
               </div>
-              <h3 className="font-semibold text-lg mb-2 text-light-text dark:text-dark-text">
+              <h3 className="font-semibold text-lg mb-2 text-card-foreground">
                 Manage Products
               </h3>
-              <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary mb-4">
+              <p className="text-sm text-muted-foreground mb-4">
                 Review and moderate all products
               </p>
-              <Button className="w-full bg-purple-600 hover:bg-purple-700" size="sm">
+              <Button className="w-full bg-secondary hover:bg-secondary/90" size="sm">
                 Go to Products
               </Button>
             </CardContent>
@@ -117,18 +117,18 @@ export default function AdminDashboard() {
         </Link>
 
         <Link to="/admin/users">
-          <Card className="hover:shadow-lg transition-all hover:scale-105 border-l-4 border-l-green-500 cursor-pointer">
+          <Card className="hover:shadow-lg transition-all hover:scale-105 border-l-4 border-l-success cursor-pointer">
             <CardContent className="pt-6 text-center">
-              <div className="text-4xl mb-4 bg-green-500 w-16 h-16 rounded-full flex items-center justify-center mx-auto">
+              <div className="text-4xl mb-4 bg-success w-16 h-16 rounded-full flex items-center justify-center mx-auto">
                 <Users className="w-8 h-8 text-white" />
               </div>
-              <h3 className="font-semibold text-lg mb-2 text-light-text dark:text-dark-text">
+              <h3 className="font-semibold text-lg mb-2 text-card-foreground">
                 Manage Users
               </h3>
-              <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary mb-4">
+              <p className="text-sm text-muted-foreground mb-4">
                 Monitor users and vendors
               </p>
-              <Button className="w-full bg-green-600 hover:bg-green-700" size="sm">
+              <Button className="w-full bg-success hover:bg-success/90" size="sm">
                 Go to Users
               </Button>
             </CardContent>
@@ -136,18 +136,18 @@ export default function AdminDashboard() {
         </Link>
 
         <Link to="/admin/vendor-verification">
-          <Card className="hover:shadow-lg transition-all hover:scale-105 border-l-4 border-l-blue-500 cursor-pointer">
+          <Card className="hover:shadow-lg transition-all hover:scale-105 border-l-4 border-l-primary cursor-pointer">
             <CardContent className="pt-6 text-center">
-              <div className="text-4xl mb-4 bg-blue-500 w-16 h-16 rounded-full flex items-center justify-center mx-auto">
+              <div className="text-4xl mb-4 bg-primary w-16 h-16 rounded-full flex items-center justify-center mx-auto">
                 <CheckCircle className="w-8 h-8 text-white" />
               </div>
-              <h3 className="font-semibold text-lg mb-2 text-light-text dark:text-dark-text">
+              <h3 className="font-semibold text-lg mb-2 text-card-foreground">
                 Verify Vendors
               </h3>
-              <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary mb-4">
+              <p className="text-sm text-muted-foreground mb-4">
                 Review vendor applications
               </p>
-              <Button className="w-full bg-blue-600 hover:bg-blue-700" size="sm">
+              <Button className="w-full bg-primary hover:bg-primary/90" size="sm">
                 Go to Verification
               </Button>
             </CardContent>
@@ -159,25 +159,25 @@ export default function AdminDashboard() {
       <Card className="border-0 shadow-lg">
         <CardHeader className="border-b pb-4">
           <CardTitle className="text-2xl flex items-center gap-3">
-            <div className="w-1 h-8 bg-gradient-to-b from-error to-error/40 rounded" />
+            <div className="w-1 h-8 bg-gradient-to-b from-primary to-primary/40 rounded" />
             Recent Activities
           </CardTitle>
         </CardHeader>
         <CardContent className="pt-6">
           <div className="space-y-4">
             {recentActivities.map((activity, idx) => (
-              <div key={idx} className="flex items-center justify-between p-4 bg-light-bg dark:bg-dark-bg rounded-lg hover:bg-light-border dark:hover:bg-dark-border transition-colors border-l-4 border-transparent hover:border-error">
+              <div key={idx} className="flex items-center justify-between p-4 bg-muted/30 rounded-lg hover:bg-muted/50 transition-colors border-l-4 border-transparent hover:border-primary">
                 <div className="flex items-center gap-4 flex-1">
                   <div className={`w-3 h-3 rounded-full ${
-                    activity.type === 'vendor' ? 'bg-blue-500' :
-                    activity.type === 'order' ? 'bg-orange-500' :
-                    activity.type === 'product' ? 'bg-green-500' :
-                    activity.type === 'support' ? 'bg-yellow-500' :
-                    'bg-purple-500'
+                    activity.type === 'vendor' ? 'bg-primary' :
+                    activity.type === 'order' ? 'bg-warning' :
+                    activity.type === 'product' ? 'bg-success' :
+                    activity.type === 'support' ? 'bg-info' :
+                    'bg-secondary'
                   }`} />
-                  <p className="text-light-text dark:text-dark-text font-medium">{activity.event}</p>
+                  <p className="text-foreground font-medium">{activity.event}</p>
                 </div>
-                <span className="text-xs text-light-text-secondary dark:text-dark-text-secondary font-semibold bg-light-border dark:bg-dark-border px-3 py-1 rounded-full">
+                <span className="text-xs text-muted-foreground font-semibold bg-muted px-3 py-1 rounded-full">
                   {activity.time}
                 </span>
               </div>

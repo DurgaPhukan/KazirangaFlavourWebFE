@@ -1,9 +1,23 @@
 import { Button, Input } from '@/components/common';
-import { Upload } from 'lucide-react';
-import { useState } from 'react';
+import { Upload, X, Image as ImageIcon } from 'lucide-react';
+import { useState, useRef } from 'react';
+
+interface ProductFormData {
+  name: string;
+  description: string;
+  category: string;
+  price: string;
+  originalPrice: string;
+  stock: string;
+  weight: string;
+  unit: string;
+  tags: string;
+  isNew: boolean;
+  isFeatured: boolean;
+}
 
 export default function AddProduct() {
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<ProductFormData>({
     name: '',
     description: '',
     category: '',
@@ -17,6 +31,10 @@ export default function AddProduct() {
     isFeatured: false,
   });
 
+  const [images, setImages] = useState<string[]>([]);
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target as HTMLInputElement;
     setFormData(prev => ({
@@ -25,10 +43,74 @@ export default function AddProduct() {
     }));
   };
 
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files) {
+      handleFiles(files);
+    }
+  };
+
+  const handleFiles = (files: FileList) => {
+    const newImages: string[] = [];
+    Array.from(files).forEach(file => {
+      if (file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          if (e.target?.result) {
+            newImages.push(e.target.result as string);
+            if (newImages.length === files.length) {
+              setImages(prev => [...prev, ...newImages].slice(0, 5)); // Max 5 images
+            }
+          }
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const files = e.dataTransfer.files;
+    if (files) {
+      handleFiles(files);
+    }
+  };
+
+  const removeImage = (index: number) => {
+    setImages(prev => prev.filter((_, i) => i !== index));
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Product data:', formData);
+    
+    if (images.length === 0) {
+      alert('Please add at least one product image');
+      return;
+    }
+
+    const productData = {
+      ...formData,
+      images,
+      price: parseFloat(formData.price),
+      originalPrice: parseFloat(formData.originalPrice),
+      stock: parseInt(formData.stock),
+      weight: parseFloat(formData.weight),
+      tags: formData.tags.split(',').map(t => t.trim()).filter(Boolean),
+    };
+
+    console.log('Product data:', productData);
     alert('Product added successfully!');
+    // TODO: API call to save product
   };
 
   return (
@@ -153,22 +235,74 @@ export default function AddProduct() {
         <div className="pt-4 border-t border-light-border dark:border-dark-border">
           <h2 className="text-lg font-semibold text-light-text dark:text-dark-text mb-4">
             Product Images
+            <span className="text-sm text-light-text-secondary dark:text-dark-text-secondary font-normal ml-2">
+              ({images.length}/5 images)
+            </span>
           </h2>
-          <div className="border-2 border-dashed border-light-border dark:border-dark-border rounded-lg p-8 text-center">
-            <Upload size={32} className="text-primary mx-auto mb-3 opacity-50" />
-            <p className="text-light-text dark:text-dark-text mb-2">
-              Drag and drop your images here
-            </p>
-            <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary mb-4">
-              or click to select files
-            </p>
-            <button
-              type="button"
-              className="px-4 py-2 rounded-lg border border-primary text-primary hover:bg-primary hover:text-white transition-colors font-medium"
+
+          {/* Image Preview Grid */}
+          {images.length > 0 && (
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-4">
+              {images.map((img, index) => (
+                <div key={index} className="relative aspect-square rounded-lg overflow-hidden border-2 border-light-border dark:border-dark-border group">
+                  <img
+                    src={img}
+                    alt={`Product ${index + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeImage(index)}
+                    className="absolute top-2 right-2 bg-error text-white p-1.5 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <X size={14} />
+                  </button>
+                  {index === 0 && (
+                    <div className="absolute bottom-2 left-2 bg-primary text-white text-xs px-2 py-1 rounded">
+                      Primary
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Upload Area */}
+          {images.length < 5 && (
+            <div
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
+                isDragging
+                  ? 'border-primary bg-primary/5'
+                  : 'border-light-border dark:border-dark-border'
+              }`}
             >
-              Select Images
-            </button>
-          </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleImageSelect}
+                className="hidden"
+              />
+              <ImageIcon size={32} className="text-primary mx-auto mb-3 opacity-50" />
+              <p className="text-light-text dark:text-dark-text mb-2">
+                Drag and drop your images here
+              </p>
+              <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary mb-4">
+                or click to select files (Max 5 images, PNG, JPG)
+              </p>
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="px-4 py-2 rounded-lg border border-primary text-primary hover:bg-primary hover:text-white transition-colors font-medium"
+              >
+                Select Images
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Flags */}

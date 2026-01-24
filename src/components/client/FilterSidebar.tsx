@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 
@@ -27,7 +27,7 @@ interface FilterSidebarProps {
   onClear?: () => void;
 }
 
-const FilterSidebar: React.FC<FilterSidebarProps> = ({
+const FilterSidebar: React.FC<FilterSidebarProps> = memo(({
   filters,
   selectedFilters,
   onFilterChange,
@@ -46,7 +46,7 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
     <div className="space-y-6">
       {Object.entries(normalizedFilters).map(([filterName, options]) => (
         <div key={filterName}>
-          <h3 className="font-semibold text-sm mb-3">{filterName}</h3>
+          <h3 className="font-semibold text-sm mb-3 text-foreground">{filterName}</h3>
           <div className="space-y-2">
             {options.map((option) => {
               const isChecked = selectedFilters[filterName]?.includes(option.value) || false;
@@ -63,7 +63,10 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
                       onFilterChange(filterName, newValues);
                     }}
                   />
-                  <Label htmlFor={`${filterName}-${option.value}`} className="text-sm cursor-pointer">
+                  <Label 
+                    htmlFor={`${filterName}-${option.value}`} 
+                    className="text-sm cursor-pointer text-foreground"
+                  >
                     {option.label}
                   </Label>
                 </div>
@@ -75,13 +78,15 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
       {onClear && (
         <button
           onClick={onClear}
-          className="text-sm text-blue-600 hover:text-blue-700 font-medium"
+          className="text-sm text-primary hover:text-primary/80 font-medium"
         >
           Clear Filters
         </button>
       )}
     </div>
   );
-};
+});
+
+FilterSidebar.displayName = 'FilterSidebar';
 
 export default FilterSidebar;

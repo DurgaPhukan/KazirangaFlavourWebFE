@@ -58,11 +58,11 @@ export default function VendorDashboard({ vendorName }: VendorDashboardProps) {
   ];
 
   return (
-    <div className="space-y-8 bg-slate-50 dark:bg-dark-bg p-6 rounded-lg">
+    <div className="space-y-8 bg-background p-6 rounded-lg">
       {/* Welcome Section */}
-      <div className="bg-gradient-to-r from-primary to-primary-dark text-white rounded-lg p-8 shadow-lg">
+      <div className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground rounded-lg p-8 shadow-lg">
         <h1 className="text-3xl font-bold mb-2">Welcome back, {displayName}! 👋</h1>
-        <p className="text-gray-100">Here's what's happening with your store today.</p>
+        <p className="text-primary-foreground/80">Here's what's happening with your store today.</p>
       </div>
 
       {/* Metrics */}

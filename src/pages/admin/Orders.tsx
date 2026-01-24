@@ -19,7 +19,7 @@ export default function AdminOrders() {
     {
       header: 'Order ID',
       accessor: 'id',
-      render: (value: string) => `#${value.slice(0, 8)}`,
+      render: (value: string) => `#${(value || '').slice(0, 8)}`,
     },
     {
       header: 'Customer',
@@ -28,7 +28,7 @@ export default function AdminOrders() {
     {
       header: 'Amount',
       accessor: 'finalPrice',
-      render: (value: number) => `₹${value.toFixed(2)}`,
+      render: (value: number) => `₹${(value || 0).toFixed(2)}`,
     },
     {
       header: 'Items',
@@ -44,14 +44,14 @@ export default function AdminOrders() {
           value === 'processing' ? 'bg-warning bg-opacity-20 text-warning' :
           'bg-error bg-opacity-20 text-error'
         }`}>
-          {value.charAt(0).toUpperCase() + value.slice(1)}
+          {value ? value.charAt(0).toUpperCase() + value.slice(1) : 'Unknown'}
         </span>
       ),
     },
     {
       header: 'Date',
       accessor: 'orderDate',
-      render: (value: string) => new Date(value).toLocaleDateString(),
+      render: (value: string) => value ? new Date(value).toLocaleDateString() : 'N/A',
     },
   ];
 
@@ -84,7 +84,7 @@ export default function AdminOrders() {
       </div>
 
       {/* Table */}
-      <div className="bg-white dark:bg-dark-surface rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+      <div className="bg-card rounded-2xl shadow-lg border border-border overflow-hidden">
         <AdminTable
           columns={columns}
           data={orders}

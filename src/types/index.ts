@@ -1,3 +1,6 @@
+// API Response Types
+export * from './api';
+
 // Product Types
 export interface Product {
   id: string;
@@ -65,16 +68,18 @@ export interface Vendor extends User {
 // Address Type
 export interface Address {
   id: string;
-  name?: string;
-  street?: string;
+  userId?: string;
+  name: string;
+  phoneNumber: string;
   addressLine1: string;
   addressLine2?: string;
+  landmark?: string;
   city: string;
   state: string;
   postalCode: string;
-  country: string;
-  isDefault: boolean;
+  country?: string;
   type: 'home' | 'office' | 'other';
+  isDefault?: boolean;
 }
 
 // Payment Types
@@ -188,9 +193,15 @@ export interface PaginatedResponse<T> {
 // API Response
 export interface ApiResponse<T> {
   success: boolean;
-  message: string;
+  message?: string;
   data?: T;
   error?: string;
+  pagination?: {
+    total: number;
+    page: number;
+    limit: number;
+    pages: number;
+  };
 }
 
 // Filter Types

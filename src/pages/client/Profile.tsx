@@ -1,14 +1,19 @@
-import { useState } from 'react';
-import { User, MapPin, LogOut, ChevronRight, Edit, Camera } from 'lucide-react';
-import Header from '@/layout/Header';
-import Footer from '@/layout/Footer';
-import { dummyUser } from '@/constants/dummyData';
-import { Button, Input } from '@/components/common';
+import { useState, useEffect } from 'react';
+import { User, MapPin, LogOut, ChevronRight, Edit, Camera, Plus, Trash2, Check, X } from 'lucide-react';
+import { Button, Input, SEO, Loader } from '@/components/common';
+import { userApi } from '@/services/api/userApi';
+import type { Address as AddressType } from '@/types';
+import { useDispatch, useSelector } from 'react-redux';
+import { logout, setUser } from '@/store/slices/authSlice';
+import { addToast } from '@/store/slices/toastSlice';
+import { useNavigate } from 'react-router-dom';
+import { ROUTES } from '@/constants';
+import type { RootState } from '@/store';
 
-interface UserProfile {
-  name: string;
-  email: string;
-  phone: string;
+interface ProfileFormData {
+  firstName: string;
+  lastName: string;
+  phoneNumber: string;
   avatar?: string;
 }
 
@@ -27,35 +32,52 @@ interface Address {
 export default function Profile() {
   const [activeTab, setActiveTab] = useState<'profile' | 'addresses' | 'settings'>('profile');
   const [isEditingProfile, setIsEditingProfile] = useState(false);
-  const [profile, setProfile] = useState<UserProfile>({
-    name: dummyUser.name || `${dummyUser.firstName} ${dummyUser.lastName}`,
-    email: dummyUser.email,
-    phone: dummyUser.phoneNumber,
-    avatar: dummyUser.avatar || 'https://via.placeholder.com/128',
+  const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const user = useSelector((state: RootState) => state.auth.user);
+  
+  const [formData, setFormData] = useState<ProfileFormData>({
+    firstName: '',
+    lastName: '',
+    phoneNumber: '',
+    avatar: '',
   });
 
-  const [addresses] = useState<Address[]>([
-    {
-      id: '1',
-      name: 'Home',
-      phone: '+91 9876543210',
-      street: '123 Main Street, Apartment 4B',
-      city: 'Guwahati',
-      state: 'Assam',
-      pincode: '781001',
-      isDefault: true,
-    },
-    {
-      id: '2',
-      name: 'Office',
-      phone: '+91 9876543210',
-      street: '456 Park Avenue, Suite 200',
-      city: 'Bangalore',
-      state: 'Karnataka',
-      pincode: '560001',
-      isDefault: false,
-    },
-  ]);
+  const [addresses, setAddresses] = useState<AddressType[]>([]);
+
+  useEffect(() => {
+    if (user) {
+      setFormData({
+        firstName: user.firstName || '',
+        lastName: user.lastName || '',
+        phoneNumber: user.phoneNumber || '',
+        avatar: user.avatar || '',
+      });
+    }
+  }, [user]);
+
+  useEffect(() => {
+    const fetchAddresses = async () => {
+      try {
+        setIsLoading(true);
+        const addressesResponse = await userApi.getAddresses();
+        setAddresses(addressesResponse);
+      } catch (error) {
+        console.error('Error fetching addresses:', error);
+        dispatch(addToast({
+          type: 'error',
+          message: 'Failed to load addresses',
+        }));
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchAddresses();
+  }, [dispatch]);
 
   const stats = [
     { label: 'Total Orders', value: '12', icon: '📦' },
@@ -63,19 +85,72 @@ export default function Profile() {
     { label: 'Loyalty Points', value: '2,450', icon: '⭐' },
   ];
 
-  const handleProfileChange = (field: keyof UserProfile, value: string) => {
-    setProfile(prev => ({ ...prev, [field]: value }));
+  const handleProfileChange = (field: keyof ProfileFormData, value: string) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleSaveProfile = () => {
-    setIsEditingProfile(false);
-    // API call would go here
-    console.log('Saving profile:', profile);
+  const handleSaveProfile = async () => {
+    try {
+      setIsSaving(true);
+      const updatedUser = await userApi.updateProfile(formData);
+      dispatch(setUser(updatedUser));
+      setIsEditingProfile(false);
+      dispatch(addToast({
+        type: 'success',
+        message: 'Profile updated successfully!',
+      }));
+    } catch (error: any) {
+      dispatch(addToast({
+        type: 'error',
+        message: error.message || 'Failed to update profile',
+      }));
+    } finally {
+      setIsSaving(false);
+    }
   };
+
+  const handleLogout = () => {
+    if (confirm('Are you sure you want to logout?')) {
+      dispatch(logout());
+      navigate(ROUTES.LOGIN);
+    }
+  };
+
+  const handleDeleteAddress = async (id: string) => {
+    if (confirm('Are you sure you want to delete this address?')) {
+      try {
+        await userApi.deleteAddress(id);
+        setAddresses(prev => prev.filter(addr => addr.id !== id));
+        dispatch(addToast({
+          type: 'success',
+          message: 'Address deleted successfully!',
+        }));
+      } catch (error: any) {
+        dispatch(addToast({
+          type: 'error',
+          message: error.message || 'Failed to delete address',
+        }));
+      }
+    }
+  };
+
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-light-bg dark:bg-dark-bg flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-light-text dark:text-dark-text mb-4">Please log in to view your profile</p>
+          <Button onClick={() => navigate(ROUTES.LOGIN)}>Go to Login</Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-light-bg dark:bg-dark-bg">
-      <Header />
+      <SEO 
+        title="My Profile"
+        description="Manage your profile, addresses, and account settings"
+      />
 
       <main className="max-w-6xl mx-auto px-4 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -85,20 +160,22 @@ export default function Profile() {
             <div className="bg-light-surface dark:bg-dark-surface rounded-lg p-6 text-center mb-6">
               <div className="relative w-24 h-24 mx-auto mb-4">
                 <img
-                  src={profile.avatar}
-                  alt={profile.name}
+                  src={user.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(`${user.firstName} ${user.lastName}`)}
+                  alt={`${user.firstName} ${user.lastName}`}
                   className="w-full h-full rounded-full object-cover"
                 />
                 <button className="absolute bottom-0 right-0 bg-primary text-white p-2 rounded-full hover:bg-primary-dark transition-colors">
                   <Camera size={16} />
                 </button>
               </div>
-              <h2 className="text-xl font-bold text-light-text dark:text-dark-text">{profile.name}</h2>
+              <h2 className="text-xl font-bold text-light-text dark:text-dark-text">
+                {user.firstName} {user.lastName}
+              </h2>
               <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary mt-1">
-                {profile.email}
+                {user.email}
               </p>
               <p className="text-xs text-light-text-secondary dark:text-dark-text-secondary mt-2">
-                Member since January 2024
+                Member since {new Date(user.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
               </p>
             </div>
 
@@ -152,7 +229,11 @@ export default function Profile() {
             </div>
 
             {/* Logout */}
-            <Button variant="secondary" className="w-full mt-6">
+            <Button 
+              variant="secondary" 
+              className="w-full mt-6"
+              onClick={handleLogout}
+            >
               <LogOut size={18} />
               Logout
             </Button>
@@ -181,20 +262,26 @@ export default function Profile() {
                 {isEditingProfile ? (
                   <div className="space-y-6">
                     <Input
-                      label="Full Name"
-                      value={profile.name}
-                      onChange={(e) => handleProfileChange('name', e.target.value)}
+                      label="First Name"
+                      value={formData.firstName}
+                      onChange={(e) => handleProfileChange('firstName', e.target.value)}
+                    />
+                    <Input
+                      label="Last Name"
+                      value={formData.lastName}
+                      onChange={(e) => handleProfileChange('lastName', e.target.value)}
                     />
                     <Input
                       label="Email Address"
                       type="email"
-                      value={profile.email}
-                      onChange={(e) => handleProfileChange('email', e.target.value)}
+                      value={user.email}
+                      disabled
+                      className="opacity-60 cursor-not-allowed"
                     />
                     <Input
                       label="Phone Number"
-                      value={profile.phone}
-                      onChange={(e) => handleProfileChange('phone', e.target.value)}
+                      value={formData.phoneNumber}
+                      onChange={(e) => handleProfileChange('phoneNumber', e.target.value)}
                     />
 
                     <div className="space-y-3 pt-6 border-t border-light-border dark:border-dark-border">
@@ -219,16 +306,28 @@ export default function Profile() {
                     <div className="flex gap-3">
                       <Button
                         variant="secondary"
-                        onClick={() => setIsEditingProfile(false)}
+                        onClick={() => {
+                          setIsEditingProfile(false);
+                          if (user) {
+                            setFormData({
+                              firstName: user.firstName || '',
+                              lastName: user.lastName || '',
+                              phoneNumber: user.phoneNumber || '',
+                              avatar: user.avatar || '',
+                            });
+                          }
+                        }}
                         className="flex-1"
+                        disabled={isSaving}
                       >
                         Cancel
                       </Button>
                       <Button
                         onClick={handleSaveProfile}
                         className="flex-1"
+                        disabled={isSaving}
                       >
-                        Save Changes
+                        {isSaving ? 'Saving...' : 'Save Changes'}
                       </Button>
                     </div>
                   </div>
@@ -237,27 +336,33 @@ export default function Profile() {
                     <div className="grid grid-cols-2 gap-6">
                       <div>
                         <label className="block text-sm font-medium text-light-text-secondary dark:text-dark-text-secondary mb-2">
-                          Full Name
+                          First Name
                         </label>
-                        <p className="text-light-text dark:text-dark-text">{profile.name}</p>
+                        <p className="text-light-text dark:text-dark-text">{user.firstName}</p>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-light-text-secondary dark:text-dark-text-secondary mb-2">
+                          Last Name
+                        </label>
+                        <p className="text-light-text dark:text-dark-text">{user.lastName}</p>
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-light-text-secondary dark:text-dark-text-secondary mb-2">
                           Email Address
                         </label>
-                        <p className="text-light-text dark:text-dark-text">{profile.email}</p>
+                        <p className="text-light-text dark:text-dark-text">{user.email}</p>
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-light-text-secondary dark:text-dark-text-secondary mb-2">
                           Phone Number
                         </label>
-                        <p className="text-light-text dark:text-dark-text">{profile.phone}</p>
+                        <p className="text-light-text dark:text-dark-text">{user.phoneNumber || 'Not provided'}</p>
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-light-text-secondary dark:text-dark-text-secondary mb-2">
                           Account Type
                         </label>
-                        <p className="text-light-text dark:text-dark-text">Customer</p>
+                        <p className="text-light-text dark:text-dark-text capitalize">{user.role}</p>
                       </div>
                     </div>
 
@@ -279,51 +384,92 @@ export default function Profile() {
                   <h2 className="text-2xl font-bold text-light-text dark:text-dark-text">
                     Saved Addresses
                   </h2>
-                  <Button variant="secondary">+ Add New Address</Button>
+                  <Button 
+                    variant="secondary"
+                    onClick={() => navigate(ROUTES.ADDRESSES)}
+                  >
+                    <Plus size={18} />
+                    Manage Addresses
+                  </Button>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4">
-                  {addresses.map(address => (
-                    <div
-                      key={address.id}
-                      className={`bg-light-surface dark:bg-dark-surface rounded-lg p-6 border-2 relative ${
-                        address.isDefault
-                          ? 'border-primary'
-                          : 'border-light-border dark:border-dark-border'
-                      }`}
-                    >
-                      {address.isDefault && (
-                        <span className="absolute top-4 right-4 bg-primary text-white px-3 py-1 rounded-full text-xs font-semibold">
-                          Default
-                        </span>
-                      )}
+                {isLoading ? (
+                  <div className="flex justify-center py-12">
+                    <Loader />
+                  </div>
+                ) : addresses.length === 0 ? (
+                  <div className="bg-light-surface dark:bg-dark-surface rounded-lg p-12 text-center">
+                    <MapPin size={48} className="mx-auto text-light-text-secondary dark:text-dark-text-secondary mb-4" />
+                    <h3 className="text-lg font-semibold text-light-text dark:text-dark-text mb-2">
+                      No Addresses Saved
+                    </h3>
+                    <p className="text-light-text-secondary dark:text-dark-text-secondary mb-6">
+                      Add your first address to make checkout faster
+                    </p>
+                    <Button onClick={() => navigate(ROUTES.ADDRESSES)}>
+                      <Plus size={18} />
+                      Add Address
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-4">
+                    {addresses.map(address => (
+                      <div
+                        key={address.id}
+                        className={`bg-light-surface dark:bg-dark-surface rounded-lg p-6 border-2 relative ${
+                          address.isDefault
+                            ? 'border-primary'
+                            : 'border-light-border dark:border-dark-border'
+                        }`}
+                      >
+                        {address.isDefault && (
+                          <span className="absolute top-4 right-4 bg-primary text-white px-3 py-1 rounded-full text-xs font-semibold">
+                            Default
+                          </span>
+                        )}
 
-                      <h3 className="text-lg font-semibold text-light-text dark:text-dark-text mb-3">
-                        {address.name}
-                      </h3>
+                        <h3 className="text-lg font-semibold text-light-text dark:text-dark-text mb-3">
+                          {address.name}
+                        </h3>
 
-                      <p className="text-light-text dark:text-dark-text">
-                        {address.street}
-                      </p>
-                      <p className="text-light-text-secondary dark:text-dark-text-secondary">
-                        {address.city}, {address.state} {address.pincode}
-                      </p>
-                      <p className="text-light-text-secondary dark:text-dark-text-secondary">
-                        Phone: {address.phone}
-                      </p>
+                        <p className="text-light-text dark:text-dark-text">
+                          {address.addressLine1}
+                          {address.addressLine2 && `, ${address.addressLine2}`}
+                        </p>
+                        <p className="text-light-text-secondary dark:text-dark-text-secondary">
+                          {address.city}, {address.state} - {address.postalCode}
+                        </p>
+                        {address.phoneNumber && (
+                          <p className="text-light-text-secondary dark:text-dark-text-secondary mt-2">
+                            Phone: {address.phoneNumber}
+                          </p>
+                        )}
 
-                      <div className="flex gap-3 mt-4">
-                        <Button variant="secondary" size="sm">
-                          <Edit size={16} />
-                          Edit
-                        </Button>
-                        <Button variant="secondary" size="sm">
-                          Delete
-                        </Button>
+                        <div className="flex gap-3 mt-4">
+                          <Button 
+                            variant="secondary" 
+                            size="sm"
+                            onClick={() => navigate(ROUTES.ADDRESSES)}
+                          >
+                            <Edit size={16} />
+                            Edit
+                          </Button>
+                          {!address.isDefault && (
+                            <Button 
+                              variant="secondary" 
+                              size="sm"
+                              onClick={() => handleDeleteAddress(address.id!)}
+                              className="text-destructive hover:bg-destructive/10"
+                            >
+                              <Trash2 size={16} />
+                              Delete
+                            </Button>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -392,8 +538,6 @@ export default function Profile() {
           </div>
         </div>
       </main>
-
-      <Footer />
     </div>
   );
 }

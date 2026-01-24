@@ -1,9 +1,9 @@
 import { lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
-import { PageHeaderSkeleton } from '@/components/common';
+import { PageHeaderSkeleton, ProtectedRoute } from '@/components/common';
 import ClientLayout from '@/layout/ClientLayout';
-import VendorLayout from '@/layout/VendorLayout';
-import AdminLayout from '@/layout/AdminLayout';
+import ProtectedVendorLayout from '@/layout/ProtectedVendorLayout';
+import ProtectedAdminLayout from '@/layout/ProtectedAdminLayout';
 
 // Lazy load route components
 const Login = lazy(() => import('@/pages/auth/Login'));
@@ -16,8 +16,10 @@ const ProductDetail = lazy(() => import('@/pages/client/ProductDetail'));
 const Cart = lazy(() => import('@/pages/client/Cart'));
 const Checkout = lazy(() => import('@/pages/client/Checkout'));
 const Orders = lazy(() => import('@/pages/client/Orders'));
+const OrderDetail = lazy(() => import('@/pages/client/OrderDetail'));
 const Wishlist = lazy(() => import('@/pages/client/Wishlist'));
 const Profile = lazy(() => import('@/pages/client/Profile'));
+const Addresses = lazy(() => import('@/pages/client/Addresses'));
 const About = lazy(() => import('@/pages/client/About'));
 const Contact = lazy(() => import('@/pages/client/Contact'));
 
@@ -62,16 +64,18 @@ const AppRoutes = () => {
           <Route path="/products" element={<ClientProducts />} />
           <Route path="/product/:id" element={<ProductDetail />} />
           <Route path="/cart" element={<Cart />} />
-          <Route path="/checkout" element={<Checkout />} />
-          <Route path="/orders" element={<Orders />} />
+          <Route path="/checkout" element={<ProtectedRoute requiredRole="customer"><Checkout /></ProtectedRoute>} />
+          <Route path="/orders" element={<ProtectedRoute requiredRole="customer"><Orders /></ProtectedRoute>} />
+          <Route path="/orders/:id" element={<ProtectedRoute requiredRole="customer"><OrderDetail /></ProtectedRoute>} />
           <Route path="/wishlist" element={<Wishlist />} />
-          <Route path="/profile" element={<Profile />} />
+          <Route path="/profile" element={<ProtectedRoute requiredRole="customer"><Profile /></ProtectedRoute>} />
+          <Route path="/addresses" element={<ProtectedRoute requiredRole="customer"><Addresses /></ProtectedRoute>} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
         </Route>
 
         {/* Vendor Routes - With Vendor Sidebar */}
-        <Route element={<VendorLayout />}>
+        <Route element={<ProtectedVendorLayout />}>
           <Route path="/vendor/dashboard" element={<VendorDashboard />} />
           <Route path="/vendor/products" element={<VendorProducts />} />
           <Route path="/vendor/add-product" element={<AddProduct />} />
@@ -83,7 +87,7 @@ const AppRoutes = () => {
         </Route>
 
         {/* Admin Routes - With Admin Sidebar */}
-        <Route element={<AdminLayout />}>
+        <Route element={<ProtectedAdminLayout />}>
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
           <Route path="/admin/users" element={<AdminUsers />} />
           <Route path="/admin/vendors" element={<AdminVendors />} />

@@ -26,3 +26,4 @@ export { default as SEO } from './SEO';
 export { default as ScrollToTop } from './ScrollToTop';
 export { default as ToastContainer } from './ToastContainer';
 export { ProductCardSkeleton, CategoryCardSkeleton, PageHeaderSkeleton, TableSkeleton } from './Skeletons';
+export { ProtectedRoute } from './ProtectedRoute';

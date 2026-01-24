@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { FiTrash2, FiPlus, FiMinus, FiShoppingCart, FiArrowRight } from 'react-icons/fi';
+import { FiTrash2, FiPlus, FiMinus, FiShoppingCart, FiArrowRight, FiLock } from 'react-icons/fi';
 import type { RootState } from '@/store';
 import { removeFromCart, updateCartItem, clearCart } from '@/store/slices/cartSlice';
 import { addToast } from '@/store/slices/toastSlice';
@@ -13,6 +13,7 @@ const Cart: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { items, totalItems, totalPrice } = useSelector((state: RootState) => state.cart);
+  const { isAuthenticated } = useSelector((state: RootState) => state.auth);
   
   const shippingCost = totalPrice > 0 ? (totalPrice > 500 ? 0 : 50) : 0;
   const tax = totalPrice * 0.18; // 18% GST
@@ -51,6 +52,7 @@ const Cart: React.FC = () => {
   };
 
   const handleCheckout = () => {
+    // ProtectedRoute will handle authentication check
     navigate(ROUTES.CHECKOUT);
   };
 
@@ -238,9 +240,16 @@ const Cart: React.FC = () => {
                 size="lg"
                 className="w-full gap-2"
               >
+                {!isAuthenticated && <FiLock className="w-5 h-5" />}
                 Proceed to Checkout
                 <FiArrowRight />
               </Button>
+
+              {!isAuthenticated && (
+                <p className="text-xs text-center text-muted-foreground mt-2">
+                  You'll be asked to login to complete your purchase
+                </p>
+              )}
 
               <Button
                 onClick={() => navigate(ROUTES.PRODUCTS)}

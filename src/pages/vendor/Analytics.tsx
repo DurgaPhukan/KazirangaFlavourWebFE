@@ -138,24 +138,24 @@ export default function VendorAnalytics() {
       </div>
 
       {/* Revenue Overview */}
-      <div className="bg-gradient-to-r from-primary to-primary-dark text-white rounded-lg p-8 shadow-lg">
+      <div className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground rounded-lg p-8 shadow-lg">
         <h2 className="text-2xl font-bold mb-2">Revenue Overview</h2>
-        <p className="text-gray-200 mb-6">Your earnings performance over time</p>
+        <p className="text-primary-foreground/80 mb-6">Your earnings performance over time</p>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
           <div>
-            <p className="text-gray-200 text-sm mb-1">This Month</p>
+            <p className="text-primary-foreground/80 text-sm mb-1">This Month</p>
             <p className="text-3xl font-bold">₹61,200</p>
           </div>
           <div>
-            <p className="text-gray-200 text-sm mb-1">Last Month</p>
+            <p className="text-primary-foreground/80 text-sm mb-1">Last Month</p>
             <p className="text-2xl font-semibold">₹48,900</p>
           </div>
           <div>
-            <p className="text-gray-200 text-sm mb-1">Total Earnings</p>
+            <p className="text-primary-foreground/80 text-sm mb-1">Total Earnings</p>
             <p className="text-2xl font-semibold">₹2,07,430</p>
           </div>
           <div>
-            <p className="text-gray-200 text-sm mb-1">Growth Rate</p>
+            <p className="text-primary-foreground/80 text-sm mb-1">Growth Rate</p>
             <p className="text-2xl font-semibold">+25.2%</p>
           </div>
         </div>

@@ -51,10 +51,10 @@ export default function AdminAnalytics() {
       </div>
 
       {/* Top Vendors */}
-      <div className="bg-white dark:bg-dark-surface rounded-2xl p-8 shadow-lg border border-gray-200 dark:border-gray-700">
+      <div className="bg-card rounded-2xl p-8 shadow-lg border border-border">
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-1 h-8 bg-gradient-to-b from-blue-600 to-blue-400 rounded"></div>
-          <h2 className="text-2xl font-bold text-gray-800 dark:text-white">
+          <div className="w-1 h-8 bg-gradient-to-b from-primary to-primary/60 rounded"></div>
+          <h2 className="text-2xl font-bold text-card-foreground">
             Top Vendors by Revenue
           </h2>
         </div>
@@ -74,10 +74,10 @@ export default function AdminAnalytics() {
       </div>
 
       {/* Top Products */}
-      <div className="bg-white dark:bg-dark-surface rounded-2xl p-8 shadow-lg border border-gray-200 dark:border-gray-700">
+      <div className="bg-card rounded-2xl p-8 shadow-lg border border-border">
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-1 h-8 bg-gradient-to-b from-green-600 to-green-400 rounded"></div>
-          <h2 className="text-2xl font-bold text-gray-800 dark:text-white">
+          <div className="w-1 h-8 bg-gradient-to-b from-success to-success/60 rounded"></div>
+          <h2 className="text-2xl font-bold text-card-foreground">
             Top Products
           </h2>
         </div>

@@ -1,27 +1,66 @@
-import { Button, Input } from '@/components/common';
-import { useState } from 'react';
-import { dummyCategories } from '@/constants/dummyData';
+import { Button, Input, Loader } from '@/components/common';
+import { useState, useEffect } from 'react';
+import { categoryApi } from '@/services/api/categoryApi';
+import type { Category } from '@/types';
 
 export default function CategoryManagement() {
-  const [categories, setCategories] = useState(dummyCategories);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [newCategory, setNewCategory] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
 
-  const handleAddCategory = () => {
-    if (newCategory.trim()) {
-      const newCat = {
-        id: `CAT-${Date.now()}`,
-        name: newCategory,
-        slug: newCategory.toLowerCase().replace(/\s+/g, '-'),
-        image: 'https://via.placeholder.com/200',
-      };
-      setCategories([...categories, newCat]);
-      setNewCategory('');
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
+  const fetchCategories = async () => {
+    try {
+      setIsLoading(true);
+      const response = await categoryApi.getCategories(1, 100);
+      setCategories(response.data || []);
+    } catch (error) {
+      console.error('Error fetching categories:', error);
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const handleDelete = (id: string) => {
-    setCategories(categories.filter(c => c.id !== id));
+  const handleAddCategory = async () => {
+    if (newCategory.trim()) {
+      try {
+        const newCat = await categoryApi.createCategory({
+          name: newCategory,
+          slug: newCategory.toLowerCase().replace(/\s+/g, '-'),
+          description: '',
+          image: 'https://via.placeholder.com/200',
+        });
+        setCategories([...categories, newCat]);
+        setNewCategory('');
+      } catch (error) {
+        console.error('Error adding category:', error);
+        alert('Failed to add category');
+      }
+    }
   };
+
+  const handleDelete = async (id: string) => {
+    if (confirm('Are you sure you want to delete this category?')) {
+      try {
+        await categoryApi.deleteCategory(id);
+        setCategories(categories.filter(c => c.id !== id));
+      } catch (error) {
+        console.error('Error deleting category:', error);
+        alert('Failed to delete category');
+      }
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -32,10 +71,10 @@ export default function CategoryManagement() {
       </div>
 
       {/* Add New Category */}
-      <div className="bg-white dark:bg-dark-surface rounded-2xl p-8 shadow-lg border border-gray-200 dark:border-gray-700">
+      <div className="bg-card rounded-2xl p-8 shadow-lg border border-border">
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-1 h-8 bg-gradient-to-b from-cyan-600 to-cyan-400 rounded"></div>
-          <h2 className="text-2xl font-bold text-gray-800 dark:text-white">
+          <div className="w-1 h-8 bg-gradient-to-b from-primary to-primary/60 rounded"></div>
+          <h2 className="text-2xl font-bold text-card-foreground">
             Add New Category
           </h2>
         </div>
@@ -64,9 +103,9 @@ export default function CategoryManagement() {
         {categories.map(category => (
           <div
             key={category.id}
-            className="bg-white dark:bg-dark-surface rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-shadow border border-gray-200 dark:border-gray-700 flex flex-col group"
+            className="bg-card rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-shadow border border-border flex flex-col group"
           >
-            <div className="h-40 overflow-hidden bg-gradient-to-br from-gray-200 to-gray-300 dark:from-gray-700 dark:to-gray-800 relative">
+            <div className="h-40 overflow-hidden bg-gradient-to-br from-muted to-muted-foreground/20 relative">
               <img
                 src={category.image}
                 alt={category.name}
@@ -75,21 +114,21 @@ export default function CategoryManagement() {
               <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent"></div>
             </div>
             <div className="p-6 flex-1 flex flex-col">
-              <h3 className="font-bold text-lg text-gray-800 dark:text-white mb-2">
+              <h3 className="font-bold text-lg text-card-foreground mb-2">
                 {category.name}
               </h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400 mb-4 flex-1">
-                <span className="font-medium">Slug:</span> <code className="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded text-xs">{category.slug}</code>
+              <p className="text-sm text-muted-foreground mb-4 flex-1">
+                <span className="font-medium">Slug:</span> <code className="bg-muted px-2 py-1 rounded text-xs">{category.slug}</code>
               </p>
               <div className="flex gap-3">
                 <Button
-                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium"
+                  className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground font-medium"
                   size="sm"
                 >
                   Edit
                 </Button>
                 <Button
-                  className="flex-1 bg-red-600 hover:bg-red-700 text-white font-medium"
+                  className="flex-1 bg-destructive hover:bg-destructive/90 text-destructive-foreground font-medium"
                   size="sm"
                   onClick={() => handleDelete(category.id)}
                 >

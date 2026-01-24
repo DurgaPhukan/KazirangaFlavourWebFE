@@ -129,14 +129,14 @@ export default function VendorOrders() {
       </div>
 
       {/* Revenue Summary */}
-      <div className="bg-gradient-to-r from-primary to-primary-dark text-white rounded-lg p-6 shadow-lg">
+      <div className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground rounded-lg p-6 shadow-lg">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-gray-200 text-sm mb-1">Total Revenue</p>
+            <p className="text-primary-foreground/80 text-sm mb-1">Total Revenue</p>
             <p className="text-4xl font-bold">₹{totalRevenue.toLocaleString()}</p>
           </div>
           <div className="text-right">
-            <p className="text-gray-200 text-sm mb-1">Average Order Value</p>
+            <p className="text-primary-foreground/80 text-sm mb-1">Average Order Value</p>
             <p className="text-2xl font-semibold">₹{(totalRevenue / orders.length).toFixed(2)}</p>
           </div>
         </div>

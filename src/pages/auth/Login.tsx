@@ -23,13 +23,32 @@ export default function Login() {
     
     try {
       const response = await authApi.login(email, password);
+      
+      // Update Redux state (which also updates localStorage)
       dispatch(setUser(response.user));
       dispatch(setToken(response.token));
+      
       dispatch(addToast({
         type: 'success',
         message: `Welcome back, ${response.user.firstName}!`,
       }));
-      navigate('/');
+      
+      // Check if there's a redirect path from checkout
+      const redirectPath = sessionStorage.getItem('redirectAfterLogin');
+      
+      if (redirectPath) {
+        sessionStorage.removeItem('redirectAfterLogin');
+        navigate(redirectPath);
+      } else {
+        // Navigate based on user role
+        const roleRedirects: Record<string, string> = {
+          customer: '/',
+          vendor: '/vendor/dashboard',
+          admin: '/admin/dashboard',
+        };
+        
+        navigate(roleRedirects[response.user.role] || '/');
+      }
     } catch (error: any) {
       dispatch(addToast({
         type: 'error',
@@ -149,10 +168,23 @@ export default function Login() {
 
               {/* Demo Credentials */}
               <div className="mt-6 p-4 bg-muted/50 rounded-lg">
-                <p className="text-xs font-semibold mb-2 text-center">Demo Credentials</p>
-                <div className="space-y-1 text-xs text-muted-foreground">
-                  <p>📧 Email: <span className="font-mono">any@email.com</span></p>
-                  <p>🔐 Password: <span className="font-mono">password123</span></p>
+                <p className="text-xs font-semibold mb-3 text-center">Demo Credentials</p>
+                <div className="space-y-3 text-xs">
+                  <div className="p-2 bg-background rounded border border-border">
+                    <p className="font-semibold text-foreground mb-1">👤 Customer Account</p>
+                    <p className="text-muted-foreground">📧 Email: <span className="font-mono">customer@kazirangaflavours.com</span></p>
+                    <p className="text-muted-foreground">🔐 Password: <span className="font-mono">Customer@123</span></p>
+                  </div>
+                  <div className="p-2 bg-background rounded border border-border">
+                    <p className="font-semibold text-foreground mb-1">🏪 Vendor Account</p>
+                    <p className="text-muted-foreground">📧 Email: <span className="font-mono">vendor@kazirangaflavours.com</span></p>
+                    <p className="text-muted-foreground">🔐 Password: <span className="font-mono">Vendor@123</span></p>
+                  </div>
+                  <div className="p-2 bg-background rounded border border-border">
+                    <p className="font-semibold text-foreground mb-1">🛡️ Admin Account</p>
+                    <p className="text-muted-foreground">📧 Email: <span className="font-mono">admin@kazirangaflavours.com</span></p>
+                    <p className="text-muted-foreground">🔐 Password: <span className="font-mono">Admin@123456</span></p>
+                  </div>
                 </div>
               </div>
             </div>
