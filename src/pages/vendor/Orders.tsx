@@ -1,63 +1,104 @@
 import { OrderTable } from '@/components/vendor';
-import { useState } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Search, Filter, Download, Calendar } from 'lucide-react';
-import { Input, Button } from '@/components/common';
+import { Input, Button, Loader } from '@/components/common';
+import { vendorApi } from '@/services/api/vendorApi';
+import { useDispatch } from 'react-redux';
+import { addToast } from '@/store/slices/toastSlice';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
 
 export default function VendorOrders() {
+  const dispatch = useDispatch();
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [orders, setOrders] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [selectedOrder, setSelectedOrder] = useState<any>(null);
+  const [newStatus, setNewStatus] = useState('');
+  const [statusNotes, setStatusNotes] = useState('');
+  const [availableStatuses, setAvailableStatuses] = useState<Array<{value: string, label: string}>>([]);
 
-  const orders = [
-    {
-      id: 'ORD-001',
-      customerName: 'Raj Kumar',
-      totalAmount: 1200,
-      itemCount: 3,
-      status: 'confirmed' as const,
-      date: new Date().toISOString(),
-    },
-    {
-      id: 'ORD-002',
-      customerName: 'Priya Singh',
-      totalAmount: 850,
-      itemCount: 2,
-      status: 'shipped' as const,
-      date: new Date(Date.now() - 86400000).toISOString(),
-    },
-    {
-      id: 'ORD-003',
-      customerName: 'Amit Patel',
-      totalAmount: 2300,
-      itemCount: 5,
-      status: 'pending' as const,
-      date: new Date(Date.now() - 172800000).toISOString(),
-    },
-    {
-      id: 'ORD-004',
-      customerName: 'Sarah Johnson',
-      totalAmount: 1500,
-      itemCount: 3,
-      status: 'delivered' as const,
-      date: new Date(Date.now() - 259200000).toISOString(),
-    },
-    {
-      id: 'ORD-005',
-      customerName: 'Michael Chen',
-      totalAmount: 980,
-      itemCount: 2,
-      status: 'pending' as const,
-      date: new Date(Date.now() - 345600000).toISOString(),
-    },
-  ];
+  useEffect(() => {
+    const fetchOrders = async () => {
+      try {
+        const data = await vendorApi.getOrders(1, 50, statusFilter !== 'all' ? statusFilter : undefined);
+        setOrders(data.orders || []);
+      } catch (error) {
+        console.error('Error fetching orders:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchOrders();
+  }, [statusFilter]);
 
-  const filteredOrders = orders.filter(order => {
+  const handleEditOrder = useCallback(async (orderId: string) => {
+    try {
+      const data = await vendorApi.getOrderForEdit(orderId);
+      setSelectedOrder(data.order);
+      setNewStatus(data.order.status || 'pending');
+      setAvailableStatuses(data.availableStatuses || []);
+      setStatusNotes('');
+    } catch (error: any) {
+      dispatch(addToast({
+        type: 'error',
+        message: error.message || 'Failed to load order details',
+      }));
+    }
+  }, [dispatch]);
+
+  const handleUpdateStatus = useCallback(async () => {
+    if (!selectedOrder) return;
+
+    try {
+      await vendorApi.updateOrderStatus(selectedOrder._id || selectedOrder.id, newStatus, statusNotes);
+      
+      dispatch(addToast({
+        type: 'success',
+        message: 'Order status updated successfully',
+      }));
+
+      // Refresh orders
+      const data = await vendorApi.getOrders(1, 50, statusFilter !== 'all' ? statusFilter : undefined);
+      setOrders(data.orders || []);
+      setSelectedOrder(null);
+    } catch (error: any) {
+      dispatch(addToast({
+        type: 'error',
+        message: error.message || 'Failed to update order status',
+      }));
+    }
+  }, [selectedOrder, newStatus, statusNotes, dispatch, statusFilter]);
+
+  const filteredOrders = useMemo(() => orders.filter(order => {
     const matchesStatus = statusFilter === 'all' || order.status === statusFilter;
-    const matchesSearch = order.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         order.customerName.toLowerCase().includes(searchTerm.toLowerCase());
+    const orderId = order.orderId || order._id || '';
+    const customerName = order.customerId?.firstName 
+      ? `${order.customerId.firstName} ${order.customerId.lastName || ''}`.trim()
+      : order.customerId?.email || '';
+    
+    const matchesSearch = !searchTerm || 
+                         orderId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         customerName.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesStatus && matchesSearch;
-  });
+  }), [orders, statusFilter, searchTerm]);
 
-  const stats = [
+  const stats = useMemo(() => [
     { 
       label: 'Total Orders', 
       value: orders.length, 
@@ -65,16 +106,22 @@ export default function VendorOrders() {
       bgColor: 'bg-primary',
     },
     { 
-      label: 'Pending', 
-      value: orders.filter(o => o.status === 'pending').length, 
+      label: 'Confirmed', 
+      value: orders.filter(o => o.status === 'confirmed').length, 
+      color: 'text-info',
+      bgColor: 'bg-info',
+    },
+    { 
+      label: 'Processing', 
+      value: orders.filter(o => o.status === 'processing').length, 
       color: 'text-warning',
       bgColor: 'bg-warning',
     },
     { 
-      label: 'Processing', 
-      value: orders.filter(o => o.status === 'confirmed').length, 
-      color: 'text-info',
-      bgColor: 'bg-info',
+      label: 'Shipped', 
+      value: orders.filter(o => o.status === 'shipped' || o.status === 'out_for_delivery').length, 
+      color: 'text-blue-500',
+      bgColor: 'bg-blue-500',
     },
     { 
       label: 'Delivered', 
@@ -82,9 +129,13 @@ export default function VendorOrders() {
       color: 'text-success',
       bgColor: 'bg-success',
     },
-  ];
+  ], [orders]);
 
-  const totalRevenue = orders.reduce((sum, order) => sum + order.totalAmount, 0);
+  const totalRevenue = useMemo(() => orders.reduce((sum, order) => sum + order.totalAmount, 0), [orders]);
+
+  if (isLoading) {
+    return <Loader />;
+  }
 
   return (
     <div className="space-y-6">
@@ -158,7 +209,7 @@ export default function VendorOrders() {
             />
           </div>
           <div className="flex gap-2 flex-wrap">
-            {['all', 'pending', 'confirmed', 'shipped', 'delivered'].map(status => (
+            {['all', 'confirmed', 'processing', 'shipped', 'out_for_delivery', 'delivered', 'cancelled'].map(status => (
               <button
                 key={status}
                 onClick={() => setStatusFilter(status)}
@@ -168,7 +219,9 @@ export default function VendorOrders() {
                     : 'bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text hover:bg-light-border dark:hover:bg-dark-border'
                 }`}
               >
-                {status.charAt(0).toUpperCase() + status.slice(1)}
+                {status === 'all' ? 'All' : 
+                 status === 'out_for_delivery' ? 'Out for Delivery' : 
+                 status.charAt(0).toUpperCase() + status.slice(1)}
               </button>
             ))}
           </div>
@@ -180,8 +233,7 @@ export default function VendorOrders() {
         {filteredOrders.length > 0 ? (
           <OrderTable
             orders={filteredOrders}
-            onEdit={(id) => console.log('Edit:', id)}
-            onDelete={(id) => console.log('Delete:', id)}
+            onEdit={handleEditOrder}
           />
         ) : (
           <div className="p-12 text-center">
@@ -195,6 +247,95 @@ export default function VendorOrders() {
           </div>
         )}
       </div>
+
+      {/* Status Update Modal */}
+      <Dialog open={!!selectedOrder} onOpenChange={(open) => !open && setSelectedOrder(null)}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Update Order Status</DialogTitle>
+            <DialogDescription>
+              Change the status of order #{selectedOrder?.orderId || selectedOrder?._id}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label>Payment Method</Label>
+              <div className="px-3 py-2 rounded-md bg-muted text-sm uppercase">
+                {selectedOrder?.paymentMethod || 'N/A'}
+              </div>
+            </div>
+
+            <div className="grid gap-2">
+              <Label>Payment Status</Label>
+              <div className={`px-3 py-2 rounded-md text-sm font-medium ${
+                selectedOrder?.paymentStatus === 'paid' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
+                selectedOrder?.paymentStatus === 'cod' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200' :
+                selectedOrder?.paymentStatus === 'processing' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' :
+                selectedOrder?.paymentStatus === 'failed' ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' :
+                'bg-muted'
+              }`}>
+                {selectedOrder?.paymentStatus === 'cod' ? 'Cash on Delivery' : 
+                 selectedOrder?.paymentStatus === 'processing' ? 'Payment Processing' :
+                 selectedOrder?.paymentStatus ? selectedOrder.paymentStatus.charAt(0).toUpperCase() + selectedOrder.paymentStatus.slice(1) : 'N/A'}
+              </div>
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="current-status">Current Order Status</Label>
+              <div className="px-3 py-2 rounded-md bg-muted text-sm capitalize">
+                {selectedOrder?.status ? selectedOrder.status.replace('_', ' ') : 'No status set'}
+              </div>
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="new-status">New Order Status</Label>
+              <Select value={newStatus} onValueChange={setNewStatus}>
+                <SelectTrigger id="new-status">
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  {availableStatuses.map(status => (
+                    <SelectItem key={status.value} value={status.value}>
+                      {status.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {selectedOrder?.paymentStatus !== 'paid' && selectedOrder?.paymentStatus !== 'cod' && (
+                <p className="text-xs text-muted-foreground text-amber-600 dark:text-amber-400">
+                  ⚠ Payment not confirmed. Status can be updated but order processing will be restricted.
+                </p>
+              )}
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="notes">Notes (Optional)</Label>
+              <textarea
+                id="notes"
+                value={statusNotes}
+                onChange={(e) => setStatusNotes(e.target.value)}
+                placeholder="Add any notes about this status change..."
+                rows={3}
+                className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setSelectedOrder(null)}
+            >
+              Cancel
+            </Button>
+            <Button type="button" onClick={handleUpdateStatus}>
+              Update Status
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

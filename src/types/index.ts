@@ -117,10 +117,11 @@ export interface Cart {
 }
 
 // Order Types
-export type OrderStatus = 'pending' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'returned';
+export type OrderStatus = 'pending' | 'confirmed' | 'processing' | 'shipped' | 'out_for_delivery' | 'delivered' | 'cancelled' | 'returned';
 
 export interface Order {
-  id: string;
+  _id?: string;
+  id?: string;
   orderId: string;
   customerId: string;
   customerName?: string;
@@ -130,14 +131,14 @@ export interface Order {
   paymentMethod: PaymentMethod;
   orderStatus?: OrderStatus;
   status?: OrderStatus;
-  totalAmount?: number;
+  totalAmount: number;
   totalPrice?: number;
   finalPrice?: number;
   shippingCost?: number;
   discount?: number;
   discountApplied?: number;
   taxAmount?: number;
-  paymentStatus?: 'paid' | 'pending';
+  paymentStatus: 'pending' | 'processing' | 'paid' | 'failed' | 'refunded' | 'cod';
   notes?: string;
   createdAt: string;
   updatedAt: string;
@@ -146,12 +147,22 @@ export interface Order {
 }
 
 export interface OrderItem {
-  id: string;
-  productId: string;
-  vendorId?: string;
+  _id?: string;
+  productId: {
+    _id?: string;
+    name: string;
+    images?: string[];
+    price: number;
+  } | string;
+  vendorId?: {
+    _id?: string;
+    shopName: string;
+  } | string;
+  name: string;
   quantity: number;
   price: number;
-  product: Product;
+  image?: string;
+  product?: Product;
 }
 
 // Review Types

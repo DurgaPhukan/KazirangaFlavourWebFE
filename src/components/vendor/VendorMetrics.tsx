@@ -9,7 +9,7 @@ interface VendorMetricsProps {
   trend?: 'up' | 'down' | 'neutral';
 }
 
-export const VendorMetrics: React.FC<VendorMetricsProps> = ({
+export const VendorMetrics: React.FC<VendorMetricsProps> = React.memo(({
   title = 'Metric',
   value = '0',
   change = '0%',
@@ -30,6 +30,8 @@ export const VendorMetrics: React.FC<VendorMetricsProps> = ({
       </CardContent>
     </Card>
   );
-};
+});
+
+VendorMetrics.displayName = 'VendorMetrics';
 
 export default VendorMetrics;

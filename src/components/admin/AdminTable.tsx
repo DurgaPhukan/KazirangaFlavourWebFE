@@ -4,6 +4,7 @@ import { Button } from '@/components/common';
 
 export interface AdminTableColumn {
   key?: string;
+  accessor?: string;
   label?: string;
   header?: string;
   render?: (value: any, row: any) => React.ReactNode;
@@ -39,10 +40,11 @@ export const AdminTable: React.FC<AdminTableProps> = ({
           {data.map((row: any, rowIndex: number) => (
             <TableRow key={rowIndex}>
               {columns.map((col) => {
-                const colKey = col.key || col.header || '';
+                const colKey = col.accessor || col.key || col.header || '';
+                const cellValue = row[colKey];
                 return (
                   <TableCell key={`${rowIndex}-${colKey}`}>
-                    {col.render ? col.render(row[colKey], row) : row[colKey]}
+                    {col.render ? col.render(cellValue, row) : cellValue}
                   </TableCell>
                 );
               })}

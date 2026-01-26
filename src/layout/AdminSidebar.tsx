@@ -15,7 +15,7 @@ import {
   ShieldCheck,
   FolderTree
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import type { RootState } from '@/store';
 import { logout } from '@/store/slices/authSlice';
@@ -27,30 +27,30 @@ interface NavItem {
   icon: React.ReactNode;
 }
 
-const navItems: NavItem[] = [
-  { label: 'Dashboard', path: '/admin/dashboard', icon: <LayoutDashboard size={20} /> },
-  { label: 'Users', path: '/admin/users', icon: <Users size={20} /> },
-  { label: 'Vendors', path: '/admin/vendors', icon: <Store size={20} /> },
-  { label: 'Vendor Verification', path: '/admin/vendor-verification', icon: <ShieldCheck size={20} /> },
-  { label: 'Products', path: '/admin/products', icon: <Package size={20} /> },
-  { label: 'Orders', path: '/admin/orders', icon: <ShoppingCart size={20} /> },
-  { label: 'Categories', path: '/admin/categories', icon: <FolderTree size={20} /> },
-  { label: 'Analytics', path: '/admin/analytics', icon: <TrendingUp size={20} /> },
-  { label: 'Settings', path: '/admin/settings', icon: <Settings size={20} /> },
-];
-
 export default function AdminSidebar() {
   const location = useLocation();
   const dispatch = useDispatch();
   const user = useSelector((state: RootState) => state.auth.user);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const handleLogout = () => {
+  const navItems: NavItem[] = useMemo(() => [
+    { label: 'Dashboard', path: '/admin/dashboard', icon: <LayoutDashboard size={20} /> },
+    { label: 'Users', path: '/admin/users', icon: <Users size={20} /> },
+    { label: 'Vendors', path: '/admin/vendors', icon: <Store size={20} /> },
+    { label: 'Vendor Verification', path: '/admin/vendor-verification', icon: <ShieldCheck size={20} /> },
+    { label: 'Products', path: '/admin/products', icon: <Package size={20} /> },
+    { label: 'Orders', path: '/admin/orders', icon: <ShoppingCart size={20} /> },
+    { label: 'Categories', path: '/admin/categories', icon: <FolderTree size={20} /> },
+    { label: 'Analytics', path: '/admin/analytics', icon: <TrendingUp size={20} /> },
+    { label: 'Settings', path: '/admin/settings', icon: <Settings size={20} /> },
+  ], []);
+
+  const handleLogout = useCallback(() => {
     dispatch(logout());
     window.location.href = ROUTES.LOGIN;
-  };
+  }, [dispatch]);
 
-  const isActive = (path: string) => location.pathname === path;
+  const isActive = useCallback((path: string) => location.pathname === path, [location.pathname]);
 
   const SidebarContent = () => (
     <>

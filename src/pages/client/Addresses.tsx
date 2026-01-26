@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { FiPlus } from 'react-icons/fi';
 import SEO from '@/components/common/SEO';
 import { Button } from '@/components/common/Button';
@@ -21,7 +21,7 @@ const Addresses: React.FC = () => {
     loadAddresses();
   }, []);
 
-  const loadAddresses = async () => {
+  const loadAddresses = useCallback(async () => {
     try {
       setIsLoading(true);
       const data = await userApi.getAddresses();
@@ -34,9 +34,9 @@ const Addresses: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [dispatch]);
 
-  const handleAddAddress = async (addressData: Omit<Address, 'id' | 'userId'>) => {
+  const handleAddAddress = useCallback(async (addressData: Omit<Address, 'id' | 'userId'>) => {
     try {
       setIsSaving(true);
       const newAddress = await userApi.addAddress(addressData as any);
@@ -54,9 +54,9 @@ const Addresses: React.FC = () => {
     } finally {
       setIsSaving(false);
     }
-  };
+  }, [dispatch]);
 
-  const handleUpdateAddress = async (addressData: Omit<Address, 'id' | 'userId'>) => {
+  const handleUpdateAddress = useCallback(async (addressData: Omit<Address, 'id' | 'userId'>) => {
     if (!editingAddress?.id) return;
 
     try {
@@ -79,9 +79,9 @@ const Addresses: React.FC = () => {
     } finally {
       setIsSaving(false);
     }
-  };
+  }, [editingAddress?.id, dispatch]);
 
-  const handleDeleteAddress = async (id: string) => {
+  const handleDeleteAddress = useCallback(async (id: string) => {
     if (!confirm('Are you sure you want to delete this address?')) return;
 
     try {
@@ -97,7 +97,7 @@ const Addresses: React.FC = () => {
         message: 'Failed to delete address',
       }));
     }
-  };
+  }, [dispatch]);
 
   const handleEditAddress = (address: Address) => {
     setEditingAddress(address);
@@ -126,32 +126,32 @@ const Addresses: React.FC = () => {
         description="Manage your delivery addresses"
       />
       <div className="min-h-screen bg-background">
-        <div className="container mx-auto px-4 py-8 max-w-6xl">
+        <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 max-w-6xl">
           {/* Header */}
-          <div className="mb-8">
-            <div className="flex items-center justify-between mb-3">
-              <h1 className="text-4xl font-bold">
+          <div className="mb-6 sm:mb-8">
+            <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-3 mb-3">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-foreground">
                 My Addresses
               </h1>
               {!showForm && (
                 <Button
                   onClick={() => setShowForm(true)}
                   size="lg"
-                  className="flex items-center gap-2"
+                  className="flex items-center justify-center gap-2 w-full xs:w-auto h-12 sm:h-auto touch-manipulation"
                 >
-                  <FiPlus className="w-5 h-5" />
-                  Add New Address
+                  <FiPlus className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <span className="text-sm sm:text-base">Add New Address</span>
                 </Button>
               )}
             </div>
-            <p className="text-muted-foreground text-lg">
+            <p className="text-muted-foreground text-sm sm:text-base lg:text-lg">
               Manage your saved delivery addresses
             </p>
           </div>
 
           {showForm && (
-            <div className="mb-8 bg-card rounded-xl p-6 border border-border shadow-lg">
-              <h2 className="text-2xl font-bold mb-5">
+            <div className="mb-6 sm:mb-8 bg-card dark:bg-card rounded-xl p-4 sm:p-6 border border-border dark:border-border/50 shadow-lg">
+              <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-4 sm:mb-5">
                 {editingAddress ? 'Edit Address' : 'Add New Address'}
               </h2>
               <AddressForm
@@ -164,28 +164,28 @@ const Addresses: React.FC = () => {
           )}
 
           {addresses.length === 0 && !showForm ? (
-            <div className="text-center py-20 bg-muted/30 rounded-xl border-2 border-dashed border-border">
-              <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-primary/10 flex items-center justify-center">
-                <FiPlus className="w-10 h-10 text-primary" />
+            <div className="text-center py-12 sm:py-16 lg:py-20 bg-muted/30 dark:bg-muted/10 rounded-xl border-2 border-dashed border-border dark:border-border/50">
+              <div className="w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-4 sm:mb-6 rounded-full bg-primary/10 dark:bg-primary/20 flex items-center justify-center">
+                <FiPlus className="w-8 h-8 sm:w-10 sm:h-10 text-primary" />
               </div>
-              <h2 className="text-2xl font-bold mb-2">
+              <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-2">
                 No addresses saved yet
               </h2>
-              <p className="text-muted-foreground mb-6 text-lg">
+              <p className="text-muted-foreground mb-4 sm:mb-6 text-sm sm:text-base lg:text-lg px-4">
                 Add your first delivery address to get started
               </p>
-              <Button onClick={() => setShowForm(true)} size="lg">
+              <Button onClick={() => setShowForm(true)} size="lg" className="h-12 sm:h-auto touch-manipulation">
                 Add Your First Address
               </Button>
             </div>
         ) : (
           <div>
-            <div className="flex items-center justify-between mb-6">
-              <p className="text-muted-foreground">
+            <div className="flex items-center justify-between mb-4 sm:mb-6">
+              <p className="text-sm sm:text-base text-muted-foreground">
                 {addresses.length} {addresses.length === 1 ? 'address' : 'addresses'} saved
               </p>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 lg:gap-5">
               {addresses.map(address => (
                 <AddressCard
                   key={address.id}

@@ -8,31 +8,31 @@ interface AlertProps {
   onClose?: () => void;
 }
 
-const Alert: React.FC<AlertProps> = ({
+const Alert = React.memo<AlertProps>(function Alert({
   type = 'info',
   title,
   message,
   onClose,
-}) => {
+}) {
   const bgColors = {
-    success: 'bg-green-50 border-green-200 text-green-900',
-    error: 'bg-red-50 border-red-200 text-red-900',
-    warning: 'bg-yellow-50 border-yellow-200 text-yellow-900',
-    info: 'bg-blue-50 border-blue-200 text-blue-900',
+    success: 'bg-green-50 dark:bg-green-950/20 border-green-300 dark:border-green-800 text-green-900 dark:text-green-100',
+    error: 'bg-red-50 dark:bg-red-950/20 border-red-300 dark:border-red-800 text-red-900 dark:text-red-100',
+    warning: 'bg-yellow-50 dark:bg-yellow-950/20 border-yellow-300 dark:border-yellow-800 text-yellow-900 dark:text-yellow-100',
+    info: 'bg-blue-50 dark:bg-blue-950/20 border-blue-300 dark:border-blue-800 text-blue-900 dark:text-blue-100',
   };
 
   return (
-    <div className={`border rounded-lg p-4 ${bgColors[type]}`} role="alert">
-      <div className="flex items-start gap-3">
-        <AlertCircle className="h-5 w-5 flex-shrink-0 mt-0.5" />
-        <div className="flex-1">
-          {title && <h3 className="font-semibold">{title}</h3>}
-          <p className="text-sm">{message}</p>
+    <div className={`border rounded-lg p-3 sm:p-4 ${bgColors[type]}`} role="alert">
+      <div className="flex items-start gap-2 sm:gap-3">
+        <AlertCircle className="h-4 w-4 sm:h-5 sm:h-5 flex-shrink-0 mt-0.5" />
+        <div className="flex-1 min-w-0">
+          {title && <h3 className="font-semibold text-sm sm:text-base mb-1">{title}</h3>}
+          <p className="text-xs sm:text-sm break-words">{message}</p>
         </div>
         {onClose && (
           <button
             onClick={onClose}
-            className="text-lg font-semibold"
+            className="text-lg sm:text-xl font-semibold hover:opacity-70 transition-opacity flex-shrink-0 -mt-1 -mr-1 p-1"
             aria-label="Close alert"
           >
             ×
@@ -41,7 +41,7 @@ const Alert: React.FC<AlertProps> = ({
       </div>
     </div>
   );
-};
+});
 
 export default Alert;
 

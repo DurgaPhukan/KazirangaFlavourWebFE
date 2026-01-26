@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { FiFacebook, FiTwitter, FiInstagram, FiLinkedin, FiMail, FiPhone, FiMapPin, FiSend } from 'react-icons/fi';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '@/constants';
@@ -8,11 +8,11 @@ const Footer: React.FC = () => {
   const currentYear = new Date().getFullYear();
   const [email, setEmail] = useState('');
 
-  const handleSubscribe = (e: React.FormEvent) => {
+  const handleSubscribe = useCallback((e: React.FormEvent) => {
     e.preventDefault();
     console.log('Subscribe:', email);
     setEmail('');
-  };
+  }, [email]);
 
   return (
     <footer className="bg-card border-t border-border">

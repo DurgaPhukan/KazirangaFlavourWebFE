@@ -13,7 +13,7 @@ import {
   Menu,
   X
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import type { RootState } from '@/store';
 import { logout } from '@/store/slices/authSlice';
@@ -25,29 +25,29 @@ interface NavItem {
   icon: React.ReactNode;
 }
 
-const navItems: NavItem[] = [
-  { label: 'Dashboard', path: '/vendor/dashboard', icon: <LayoutDashboard size={20} /> },
-  { label: 'Products', path: '/vendor/products', icon: <Package size={20} /> },
-  { label: 'Add Product', path: '/vendor/add-product', icon: <Package size={20} /> },
-  { label: 'Orders', path: '/vendor/orders', icon: <ShoppingCart size={20} /> },
-  { label: 'Inventory', path: '/vendor/inventory', icon: <Boxes size={20} /> },
-  { label: 'Analytics', path: '/vendor/analytics', icon: <TrendingUp size={20} /> },
-  { label: 'Earnings', path: '/vendor/earnings', icon: <DollarSign size={20} /> },
-  { label: 'Settings', path: '/vendor/settings', icon: <Settings size={20} /> },
-];
-
 export default function VendorSidebar() {
   const location = useLocation();
   const dispatch = useDispatch();
   const user = useSelector((state: RootState) => state.auth.user);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const handleLogout = () => {
+  const navItems: NavItem[] = useMemo(() => [
+    { label: 'Dashboard', path: '/vendor/dashboard', icon: <LayoutDashboard size={20} /> },
+    { label: 'Products', path: '/vendor/products', icon: <Package size={20} /> },
+    { label: 'Add Product', path: '/vendor/add-product', icon: <Package size={20} /> },
+    { label: 'Orders', path: '/vendor/orders', icon: <ShoppingCart size={20} /> },
+    { label: 'Inventory', path: '/vendor/inventory', icon: <Boxes size={20} /> },
+    { label: 'Analytics', path: '/vendor/analytics', icon: <TrendingUp size={20} /> },
+    { label: 'Earnings', path: '/vendor/earnings', icon: <DollarSign size={20} /> },
+    { label: 'Settings', path: '/vendor/settings', icon: <Settings size={20} /> },
+  ], []);
+
+  const handleLogout = useCallback(() => {
     dispatch(logout());
     window.location.href = ROUTES.LOGIN;
-  };
+  }, [dispatch]);
 
-  const isActive = (path: string) => location.pathname === path;
+  const isActive = useCallback((path: string) => location.pathname === path, [location.pathname]);
 
   const SidebarContent = () => (
     <>

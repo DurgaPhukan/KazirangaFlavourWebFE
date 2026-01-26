@@ -18,4 +18,11 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  server: {
+    host: true,
+    strictPort: false,
+    hmr: {
+      clientPort: 5173,
+    },
+  },
 })

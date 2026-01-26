@@ -26,7 +26,9 @@ const Contact = lazy(() => import('@/pages/client/Contact'));
 const VendorDashboard = lazy(() => import('@/pages/vendor/Dashboard'));
 const VendorProducts = lazy(() => import('@/pages/vendor/Products'));
 const AddProduct = lazy(() => import('@/pages/vendor/AddProduct'));
+const EditProduct = lazy(() => import('@/pages/vendor/EditProduct'));
 const VendorOrders = lazy(() => import('@/pages/vendor/Orders'));
+const VendorOrderDetail = lazy(() => import('@/pages/vendor/OrderDetail'));
 const VendorInventory = lazy(() => import('@/pages/vendor/Inventory'));
 const VendorAnalytics = lazy(() => import('@/pages/vendor/Analytics'));
 const VendorEarnings = lazy(() => import('@/pages/vendor/EarningsReport'));
@@ -79,7 +81,9 @@ const AppRoutes = () => {
           <Route path="/vendor/dashboard" element={<VendorDashboard />} />
           <Route path="/vendor/products" element={<VendorProducts />} />
           <Route path="/vendor/add-product" element={<AddProduct />} />
+          <Route path="/vendor/products/:id/edit" element={<EditProduct />} />
           <Route path="/vendor/orders" element={<VendorOrders />} />
+          <Route path="/vendor/orders/:id" element={<VendorOrderDetail />} />
           <Route path="/vendor/inventory" element={<VendorInventory />} />
           <Route path="/vendor/analytics" element={<VendorAnalytics />} />
           <Route path="/vendor/earnings" element={<VendorEarnings />} />

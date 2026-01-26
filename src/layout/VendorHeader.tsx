@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { Bell, Search, HelpCircle, LogOut, User, Settings, Package } from 'lucide-react';
+import React, { useState, useCallback } from 'react';
+import { Search, HelpCircle, LogOut, User, Settings, Package } from 'lucide-react';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
+import { NotificationBell } from '@/components/common';
 import { useSelector, useDispatch } from 'react-redux';
 import type { RootState } from '@/store';
 import { logout } from '@/store/slices/authSlice';
@@ -8,26 +9,16 @@ import { useNavigate, Link } from 'react-router-dom';
 import { ROUTES } from '@/constants';
 
 const VendorHeader: React.FC = () => {
-  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const user = useSelector((state: RootState) => state.auth.user);
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  // Mock notifications - replace with real data
-  const notifications = [
-    { id: 1, message: 'New order received #1234', time: '5 min ago', unread: true },
-    { id: 2, message: 'Product "Assam Tea" is low in stock', time: '1 hour ago', unread: true },
-    { id: 3, message: 'Payment of ₹15,000 processed', time: '2 hours ago', unread: false },
-  ];
-
-  const unreadCount = notifications.filter(n => n.unread).length;
-
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
     dispatch(logout());
     setIsProfileMenuOpen(false);
     navigate(ROUTES.LOGIN);
-  };
+  }, [dispatch, navigate]);
 
   return (
     <header className="sticky top-0 z-40 bg-card border-b border-border shadow-sm">
@@ -61,53 +52,7 @@ const VendorHeader: React.FC = () => {
           </button>
 
           {/* Notifications */}
-          <div className="relative">
-            <button
-              onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
-              className="relative p-2 hover:bg-accent rounded-lg transition-colors"
-            >
-              <Bell size={20} className="text-muted-foreground" />
-              {unreadCount > 0 && (
-                <span className="absolute top-1 right-1 w-2 h-2 bg-error rounded-full"></span>
-              )}
-            </button>
-
-            {/* Notifications Dropdown */}
-            {isNotificationsOpen && (
-              <>
-                <div
-                  className="fixed inset-0 z-40"
-                  onClick={() => setIsNotificationsOpen(false)}
-                ></div>
-                <div className="absolute right-0 top-full mt-2 w-80 bg-card border border-border rounded-lg shadow-lg z-50 max-h-96 overflow-y-auto">
-                  <div className="p-4 border-b border-border">
-                    <h3 className="font-semibold text-card-foreground">Notifications</h3>
-                    {unreadCount > 0 && (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        You have {unreadCount} unread notification{unreadCount > 1 ? 's' : ''}
-                      </p>
-                    )}
-                  </div>
-                  <div className="divide-y divide-border">
-                    {notifications.map((notification) => (
-                      <div
-                        key={notification.id}
-                        className={`p-4 hover:bg-accent cursor-pointer transition-colors ${
-                          notification.unread ? 'bg-primary/5' : ''
-                        }`}
-                      >
-                        <p className="text-sm text-card-foreground">{notification.message}</p>
-                        <p className="text-xs text-muted-foreground mt-1">{notification.time}</p>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="p-3 border-t border-border text-center">
-                    <button className="text-sm text-primary hover:underline">View all notifications</button>
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
+          <NotificationBell />
 
           {/* Theme Toggle */}
           <ThemeToggle />

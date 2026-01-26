@@ -1,6 +1,11 @@
-import { Button, Input } from '@/components/common';
-import { Upload, X, Image as ImageIcon } from 'lucide-react';
-import { useState, useRef } from 'react';
+import { Button, Input, Loader } from '@/components/common';
+import { X, Link, Plus } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { vendorApi } from '@/services/api/vendorApi';
+import { apiClient } from '@/api/client';
+import { useNavigate } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
+import { addToast } from '@/store/slices/toastSlice';
 
 interface ProductFormData {
   name: string;
@@ -17,6 +22,8 @@ interface ProductFormData {
 }
 
 export default function AddProduct() {
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
   const [formData, setFormData] = useState<ProductFormData>({
     name: '',
     description: '',
@@ -32,8 +39,30 @@ export default function AddProduct() {
   });
 
   const [images, setImages] = useState<string[]>([]);
-  const [isDragging, setIsDragging] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [imageUrl, setImageUrl] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [loadingCategories, setLoadingCategories] = useState(true);
+
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const response = await apiClient.get('/categories');
+        if (response.data.success) {
+          setCategories(response.data.data.categories || []);
+        }
+      } catch (error) {
+        console.error('Error fetching categories:', error);
+        dispatch(addToast({
+          type: 'error',
+          message: 'Failed to load categories'
+        }));
+      } finally {
+        setLoadingCategories(false);
+      }
+    };
+    fetchCategories();
+  }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target as HTMLInputElement;
@@ -43,74 +72,85 @@ export default function AddProduct() {
     }));
   };
 
-  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (files) {
-      handleFiles(files);
+  const addImageUrl = () => {
+    if (!imageUrl.trim()) {
+      dispatch(addToast({
+        type: 'error',
+        message: 'Please enter a valid image URL'
+      }));
+      return;
     }
-  };
 
-  const handleFiles = (files: FileList) => {
-    const newImages: string[] = [];
-    Array.from(files).forEach(file => {
-      if (file.type.startsWith('image/')) {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          if (e.target?.result) {
-            newImages.push(e.target.result as string);
-            if (newImages.length === files.length) {
-              setImages(prev => [...prev, ...newImages].slice(0, 5)); // Max 5 images
-            }
-          }
-        };
-        reader.readAsDataURL(file);
-      }
-    });
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = () => {
-    setIsDragging(false);
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const files = e.dataTransfer.files;
-    if (files) {
-      handleFiles(files);
+    // Basic URL validation
+    try {
+      new URL(imageUrl);
+    } catch {
+      dispatch(addToast({
+        type: 'error',
+        message: 'Please enter a valid URL'
+      }));
+      return;
     }
+
+    if (images.length >= 5) {
+      dispatch(addToast({
+        type: 'error',
+        message: 'Maximum 5 images allowed'
+      }));
+      return;
+    }
+
+    setImages(prev => [...prev, imageUrl]);
+    setImageUrl('');
   };
 
   const removeImage = (index: number) => {
     setImages(prev => prev.filter((_, i) => i !== index));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (images.length === 0) {
-      alert('Please add at least one product image');
+      dispatch(addToast({
+        type: 'error',
+        message: 'Please add at least one product image'
+      }));
       return;
     }
 
-    const productData = {
-      ...formData,
-      images,
-      price: parseFloat(formData.price),
-      originalPrice: parseFloat(formData.originalPrice),
-      stock: parseInt(formData.stock),
-      weight: parseFloat(formData.weight),
-      tags: formData.tags.split(',').map(t => t.trim()).filter(Boolean),
-    };
+    setIsSubmitting(true);
 
-    console.log('Product data:', productData);
-    alert('Product added successfully!');
-    // TODO: API call to save product
+    try {
+      const productData = {
+        name: formData.name,
+        description: formData.description,
+        category: formData.category,
+        price: parseFloat(formData.originalPrice),
+        discountPrice: formData.price ? parseFloat(formData.price) : undefined,
+        stock: parseInt(formData.stock),
+        weight: `${formData.weight} ${formData.unit}`,
+        unit: formData.unit,
+        tags: formData.tags.split(',').map(t => t.trim()).filter(Boolean),
+        images,
+        isFeatured: formData.isFeatured,
+      };
+
+      await vendorApi.createProduct(productData);
+      dispatch(addToast({
+        type: 'success',
+        message: 'Product created successfully!'
+      }));
+      navigate('/vendor/products');
+    } catch (error: any) {
+      console.error('Error creating product:', error);
+      dispatch(addToast({
+        type: 'error',
+        message: error.response?.data?.message || 'Failed to create product'
+      }));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -165,13 +205,14 @@ export default function AddProduct() {
                 onChange={handleChange}
                 className="w-full px-4 py-3 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text focus:outline-none focus:border-primary"
                 required
+                disabled={loadingCategories}
               >
-                <option value="">Select category</option>
-                <option value="Food & Beverages">Food & Beverages</option>
-                <option value="Spices & Seasonings">Spices & Seasonings</option>
-                <option value="Handicrafts">Handicrafts</option>
-                <option value="Textiles">Textiles</option>
-                <option value="Traditional Wear">Traditional Wear</option>
+                <option value="">{loadingCategories ? 'Loading categories...' : 'Select category'}</option>
+                {categories.map((cat) => (
+                  <option key={cat._id} value={cat._id}>
+                    {cat.name}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -192,16 +233,6 @@ export default function AddProduct() {
           </h2>
           <div className="grid grid-cols-2 gap-4">
             <Input
-              label="Selling Price (₹)"
-              name="price"
-              type="number"
-              value={formData.price}
-              onChange={handleChange}
-              placeholder="0.00"
-              step="0.01"
-              required
-            />
-            <Input
               label="Original Price (₹)"
               name="originalPrice"
               type="number"
@@ -210,6 +241,15 @@ export default function AddProduct() {
               placeholder="0.00"
               step="0.01"
               required
+            />
+            <Input
+              label="Selling Price (₹)"
+              name="price"
+              type="number"
+              value={formData.price}
+              onChange={handleChange}
+              placeholder="0.00"
+              step="0.01"
             />
             <Input
               label="Stock Quantity"
@@ -240,69 +280,70 @@ export default function AddProduct() {
             </span>
           </h2>
 
+          {/* Image URL Input */}
+          {images.length < 5 && (
+            <div className="flex gap-2 mb-4">
+              <div className="flex-1">
+                <Input
+                  label="Image URL"
+                  name="imageUrl"
+                  value={imageUrl}
+                  onChange={(e) => setImageUrl(e.target.value)}
+                  placeholder="https://example.com/image.jpg"
+                  icon={<Link size={16} />}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={addImageUrl}
+                className="mt-8 px-4 py-2 rounded-lg bg-primary text-white hover:bg-primary-dark transition-colors font-medium flex items-center gap-2"
+              >
+                <Plus size={18} />
+                Add Image
+              </button>
+            </div>
+          )}
+
           {/* Image Preview Grid */}
           {images.length > 0 && (
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-4">
+            <div className="space-y-2">
               {images.map((img, index) => (
-                <div key={index} className="relative aspect-square rounded-lg overflow-hidden border-2 border-light-border dark:border-dark-border group">
-                  <img
-                    src={img}
-                    alt={`Product ${index + 1}`}
-                    className="w-full h-full object-cover"
-                  />
+                <div key={index} className="flex items-center gap-3 p-3 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg group">
+                  <div className="w-16 h-16 rounded-lg overflow-hidden border border-light-border dark:border-dark-border flex-shrink-0">
+                    <img
+                      src={img}
+                      alt={`Product ${index + 1}`}
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = 'https://via.placeholder.com/64?text=Invalid';
+                      }}
+                    />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs text-light-text-secondary dark:text-dark-text-secondary truncate">
+                      {img}
+                    </p>
+                    {index === 0 && (
+                      <span className="inline-block mt-1 bg-primary text-white text-xs px-2 py-0.5 rounded">
+                        Primary Image
+                      </span>
+                    )}
+                  </div>
                   <button
                     type="button"
                     onClick={() => removeImage(index)}
-                    className="absolute top-2 right-2 bg-error text-white p-1.5 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="flex-shrink-0 bg-error text-white p-2 rounded-lg hover:bg-error/80 transition-colors"
                   >
-                    <X size={14} />
+                    <X size={16} />
                   </button>
-                  {index === 0 && (
-                    <div className="absolute bottom-2 left-2 bg-primary text-white text-xs px-2 py-1 rounded">
-                      Primary
-                    </div>
-                  )}
                 </div>
               ))}
             </div>
           )}
 
-          {/* Upload Area */}
-          {images.length < 5 && (
-            <div
-              onDragOver={handleDragOver}
-              onDragLeave={handleDragLeave}
-              onDrop={handleDrop}
-              className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
-                isDragging
-                  ? 'border-primary bg-primary/5'
-                  : 'border-light-border dark:border-dark-border'
-              }`}
-            >
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={handleImageSelect}
-                className="hidden"
-              />
-              <ImageIcon size={32} className="text-primary mx-auto mb-3 opacity-50" />
-              <p className="text-light-text dark:text-dark-text mb-2">
-                Drag and drop your images here
-              </p>
-              <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary mb-4">
-                or click to select files (Max 5 images, PNG, JPG)
-              </p>
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="px-4 py-2 rounded-lg border border-primary text-primary hover:bg-primary hover:text-white transition-colors font-medium"
-              >
-                Select Images
-              </button>
-            </div>
-          )}
+          <p className="text-xs text-light-text-secondary dark:text-dark-text-secondary mt-2">
+            Add up to 5 image URLs. The first image will be used as the primary product image.
+          </p>
         </div>
 
         {/* Flags */}
@@ -336,11 +377,17 @@ export default function AddProduct() {
 
         {/* Actions */}
         <div className="flex gap-3 pt-4 border-t border-light-border dark:border-dark-border">
-          <Button variant="secondary" type="button" className="flex-1">
-            Save as Draft
+          <Button 
+            variant="secondary" 
+            type="button" 
+            className="flex-1"
+            onClick={() => navigate('/vendor/products')}
+            disabled={isSubmitting}
+          >
+            Cancel
           </Button>
-          <Button type="submit" className="flex-1">
-            Publish Product
+          <Button type="submit" className="flex-1" disabled={isSubmitting}>
+            {isSubmitting ? 'Creating...' : 'Publish Product'}
           </Button>
         </div>
       </form>

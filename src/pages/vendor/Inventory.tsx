@@ -1,65 +1,39 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { InventoryCard } from '@/components/vendor';
-import { Button } from '@/components/common';
+import { Button, Loader } from '@/components/common';
 import { Download, Upload, AlertTriangle, TrendingDown, Package } from 'lucide-react';
+import { vendorApi } from '@/services/api/vendorApi';
 
 export default function VendorInventory() {
-  const [products] = useState([
-    {
-      productName: 'Premium Assam Black Tea',
-      sku: 'TEA-001',
-      currentStock: 45,
-      minimumStock: 10,
-      maxStock: 100,
-      status: 'in-stock' as const,
-      lastRestocked: new Date(Date.now() - 604800000).toISOString(),
-    },
-    {
-      productName: 'Kasturi Masala Mix',
-      sku: 'SPI-002',
-      currentStock: 8,
-      minimumStock: 10,
-      maxStock: 50,
-      status: 'low' as const,
-      lastRestocked: new Date(Date.now() - 1209600000).toISOString(),
-    },
-    {
-      productName: 'Golden Turmeric Powder',
-      sku: 'SPI-003',
-      currentStock: 0,
-      minimumStock: 15,
-      maxStock: 75,
-      status: 'out-of-stock' as const,
-      lastRestocked: new Date(Date.now() - 2592000000).toISOString(),
-    },
-    {
-      productName: 'Bamboo Handicraft Bowl',
-      sku: 'HAC-004',
-      currentStock: 62,
-      minimumStock: 5,
-      maxStock: 80,
-      status: 'in-stock' as const,
-      lastRestocked: new Date(Date.now() - 345600000).toISOString(),
-    },
-    {
-      productName: 'Mekhela Chador Saree',
-      sku: 'TEX-005',
-      currentStock: 12,
-      minimumStock: 8,
-      maxStock: 30,
-      status: 'in-stock' as const,
-      lastRestocked: new Date(Date.now() - 432000000).toISOString(),
-    },
-    {
-      productName: 'Pitha Mix',
-      sku: 'FOD-006',
-      currentStock: 3,
-      minimumStock: 20,
-      maxStock: 60,
-      status: 'low' as const,
-      lastRestocked: new Date(Date.now() - 1814400000).toISOString(),
-    },
-  ]);
+  const [products, setProducts] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const data = await vendorApi.getProducts(1, 100);
+        const productsWithInventory = (data.products || []).map((p: any) => ({
+          productName: p.name,
+          sku: p.sku || `SKU-${p.id}`,
+          currentStock: p.stock || 0,
+          minimumStock: p.minStock || 10,
+          maxStock: p.maxStock || 100,
+          status: p.stock === 0 ? 'out-of-stock' as const : p.stock < (p.minStock || 10) ? 'low' as const : 'in-stock' as const,
+          lastRestocked: p.updatedAt || new Date().toISOString(),
+        }));
+        setProducts(productsWithInventory);
+      } catch (error) {
+        console.error('Error fetching inventory:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchProducts();
+  }, []);
+
+  if (isLoading) {
+    return <Loader />;
+  }
 
   const stats = [
     { 

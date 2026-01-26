@@ -1,24 +1,174 @@
+import { useState, useEffect, useMemo } from 'react';
+import { Loader } from '@/components/common';
+import { adminApi } from '@/services/api/adminApi';
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  BarElement,
+  ArcElement,
+  Title,
+  Tooltip,
+  Legend,
+  Filler,
+} from 'chart.js';
+import { Line, Bar, Doughnut } from 'react-chartjs-2';
+
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  BarElement,
+  ArcElement,
+  Title,
+  Tooltip,
+  Legend,
+  Filler
+);
+
 export default function AdminAnalytics() {
-  const analyticsData = [
-    { metric: 'Total Revenue', value: '₹45,23,000', change: '+15.3%', trend: 'up' },
-    { metric: 'Total Users', value: '5,240', change: '+8.2%', trend: 'up' },
-    { metric: 'Total Products', value: '1,850', change: '+12.5%', trend: 'up' },
-    { metric: 'Total Orders', value: '8,420', change: '+5.1%', trend: 'up' },
-    { metric: 'Avg Order Value', value: '₹535', change: '+3.2%', trend: 'up' },
-    { metric: 'Conversion Rate', value: '3.8%', change: '+0.6%', trend: 'up' },
-  ];
+  const [analyticsData, setAnalyticsData] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const topVendors = [
-    { name: 'Assam Foods Co.', revenue: 1245000, orders: 245 },
-    { name: 'Kasturi Spices', revenue: 980000, orders: 189 },
-    { name: 'Tea Valley Estate', revenue: 750000, orders: 142 },
-  ];
+  useEffect(() => {
+    const fetchAnalytics = async () => {
+      try {
+        const data = await adminApi.getAnalytics();
+        console.log('Analytics data:', data);
+        console.log('revenueByMonth:', data?.revenueByMonth);
+        console.log('topProducts:', data?.topProducts);
+        console.log('ordersByStatus:', data?.ordersByStatus);
+        console.log('userGrowth:', data?.userGrowth);
+        setAnalyticsData(data);
+      } catch (error) {
+        console.error('Error fetching analytics:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchAnalytics();
+  }, []);
 
-  const topProducts = [
-    { name: 'Premium Assam Black Tea', sales: 850, revenue: 382500 },
-    { name: 'Kasturi Masala Mix', sales: 620, revenue: 173600 },
-    { name: 'Golden Turmeric Powder', sales: 540, revenue: 216000 },
-  ];
+  // Calculate metrics from analytics data
+  const metrics = useMemo(() => {
+    if (!analyticsData) return [];
+
+    const totalRevenue = analyticsData.revenueByMonth?.reduce((sum: number, item: any) => sum + (item.revenue || 0), 0) || 0;
+    const totalOrders = analyticsData.revenueByMonth?.reduce((sum: number, item: any) => sum + (item.count || 0), 0) || 0;
+    const totalUsers = analyticsData.userGrowth?.reduce((sum: number, item: any) => sum + (item.count || 0), 0) || 0;
+    const avgOrderValue = totalOrders > 0 ? Math.round(totalRevenue / totalOrders) : 0;
+
+    return [
+      { metric: 'Total Revenue (6 months)', value: `₹${totalRevenue.toLocaleString('en-IN')}`, change: '0%', trend: 'up' },
+      { metric: 'Total Users', value: totalUsers, change: '0%', trend: 'up' },
+      { metric: 'Total Products', value: analyticsData.topProducts?.length || 0, change: '0%', trend: 'up' },
+      { metric: 'Total Orders (6 months)', value: totalOrders, change: '0%', trend: 'up' },
+      { metric: 'Avg Order Value', value: `₹${avgOrderValue.toLocaleString('en-IN')}`, change: '0%', trend: 'up' },
+      { metric: 'Product Catalog', value: analyticsData.topProducts?.length || 0, change: '0%', trend: 'up' },
+    ];
+  }, [analyticsData]);
+
+  const topProducts = analyticsData?.topProducts || [];
+  const ordersByStatus = analyticsData?.ordersByStatus || [];
+  const revenueByMonth = analyticsData?.revenueByMonth || [];
+  const userGrowth = analyticsData?.userGrowth || [];
+
+  // Prepare chart data
+  const revenueChartData = {
+    labels: revenueByMonth.map((item: any) => item._id),
+    datasets: [
+      {
+        label: 'Revenue (₹)',
+        data: revenueByMonth.map((item: any) => item.revenue),
+        borderColor: 'rgb(59, 130, 246)',
+        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+        fill: true,
+        tension: 0.4,
+      },
+    ],
+  };
+
+  const ordersChartData = {
+    labels: revenueByMonth.map((item: any) => item._id),
+    datasets: [
+      {
+        label: 'Orders',
+        data: revenueByMonth.map((item: any) => item.count),
+        backgroundColor: 'rgba(16, 185, 129, 0.8)',
+        borderColor: 'rgb(16, 185, 129)',
+        borderWidth: 1,
+      },
+    ],
+  };
+
+  const statusChartData = {
+    labels: ordersByStatus.map((item: any) => item._id),
+    datasets: [
+      {
+        data: ordersByStatus.map((item: any) => item.count),
+        backgroundColor: [
+          'rgba(59, 130, 246, 0.8)',
+          'rgba(16, 185, 129, 0.8)',
+          'rgba(251, 146, 60, 0.8)',
+          'rgba(239, 68, 68, 0.8)',
+          'rgba(168, 85, 247, 0.8)',
+        ],
+        borderColor: [
+          'rgb(59, 130, 246)',
+          'rgb(16, 185, 129)',
+          'rgb(251, 146, 60)',
+          'rgb(239, 68, 68)',
+          'rgb(168, 85, 247)',
+        ],
+        borderWidth: 2,
+      },
+    ],
+  };
+
+  const topProductsChartData = {
+    labels: topProducts.slice(0, 5).map((item: any) => item.name),
+    datasets: [
+      {
+        label: 'Units Sold',
+        data: topProducts.slice(0, 5).map((item: any) => item.soldCount),
+        backgroundColor: 'rgba(139, 92, 246, 0.8)',
+        borderColor: 'rgb(139, 92, 246)',
+        borderWidth: 1,
+      },
+    ],
+  };
+
+  const chartOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        position: 'top' as const,
+      },
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+      },
+    },
+  };
+
+  const doughnutOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        position: 'right' as const,
+      },
+    },
+  };
+
+  if (isLoading) {
+    return <Loader />;
+  }
 
   return (
     <div className="space-y-8">
@@ -30,7 +180,7 @@ export default function AdminAnalytics() {
 
       {/* Key Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {analyticsData.map((data, idx) => {
+        {metrics.map((data, idx) => {
           const colors = ['from-blue-500 to-blue-600', 'from-green-500 to-green-600', 'from-purple-500 to-purple-600', 'from-orange-500 to-orange-600', 'from-pink-500 to-pink-600', 'from-indigo-500 to-indigo-600'];
           return (
             <div key={idx} className={`bg-gradient-to-br ${colors[idx % colors.length]} rounded-xl p-6 text-white shadow-lg hover:shadow-xl transition-shadow transform hover:scale-105`}>
@@ -50,50 +200,101 @@ export default function AdminAnalytics() {
         })}
       </div>
 
-      {/* Top Vendors */}
+      {/* Revenue by Month */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-card rounded-2xl p-8 shadow-lg border border-border">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-1 h-8 bg-gradient-to-b from-blue-500 to-blue-500/60 rounded"></div>
+            <h2 className="text-2xl font-bold text-card-foreground">
+              Revenue Trend
+            </h2>
+          </div>
+          {revenueByMonth.length > 0 ? (
+            <div className="h-80">
+              <Line data={revenueChartData} options={chartOptions} />
+            </div>
+          ) : (
+            <p className="text-muted-foreground text-center py-4">No revenue data available</p>
+          )}
+        </div>
+
+        <div className="bg-card rounded-2xl p-8 shadow-lg border border-border">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-1 h-8 bg-gradient-to-b from-green-500 to-green-500/60 rounded"></div>
+            <h2 className="text-2xl font-bold text-card-foreground">
+              Orders by Month
+            </h2>
+          </div>
+          {revenueByMonth.length > 0 ? (
+            <div className="h-80">
+              <Bar data={ordersChartData} options={chartOptions} />
+            </div>
+          ) : (
+            <p className="text-muted-foreground text-center py-4">No order data available</p>
+          )}
+        </div>
+      </div>
+
+      {/* Orders by Status Chart */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-card rounded-2xl p-8 shadow-lg border border-border">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-1 h-8 bg-gradient-to-b from-orange-500 to-orange-500/60 rounded"></div>
+            <h2 className="text-2xl font-bold text-card-foreground">
+              Orders by Status
+            </h2>
+          </div>
+          {ordersByStatus.length > 0 ? (
+            <div className="h-80 flex items-center justify-center">
+              <Doughnut data={statusChartData} options={doughnutOptions} />
+            </div>
+          ) : (
+            <p className="text-muted-foreground text-center py-4">No order status data available</p>
+          )}
+        </div>
+
+        <div className="bg-card rounded-2xl p-8 shadow-lg border border-border">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-1 h-8 bg-gradient-to-b from-purple-500 to-purple-500/60 rounded"></div>
+            <h2 className="text-2xl font-bold text-card-foreground">
+              Top 5 Products
+            </h2>
+          </div>
+          {topProducts.length > 0 ? (
+            <div className="h-80">
+              <Bar data={topProductsChartData} options={chartOptions} />
+            </div>
+          ) : (
+            <p className="text-muted-foreground text-center py-4">No product data available</p>
+          )}
+        </div>
+      </div>
+
+      {/* Revenue Details Table */}
       <div className="bg-card rounded-2xl p-8 shadow-lg border border-border">
         <div className="flex items-center gap-3 mb-6">
           <div className="w-1 h-8 bg-gradient-to-b from-primary to-primary/60 rounded"></div>
           <h2 className="text-2xl font-bold text-card-foreground">
-            Top Vendors by Revenue
+            Revenue by Month - Details
           </h2>
         </div>
-        <div className="space-y-4">
-          {topVendors.map((vendor, idx) => (
-            <div key={idx} className="flex items-center justify-between p-4 bg-gradient-to-r from-blue-50 to-transparent dark:from-gray-800 dark:to-transparent rounded-lg hover:from-blue-100 dark:hover:from-gray-700 transition-colors border-l-4 border-blue-500">
-              <div>
-                <p className="font-semibold text-gray-800 dark:text-white">{vendor.name}</p>
-                <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                  {vendor.orders} orders
-                </p>
+        {revenueByMonth.length > 0 ? (
+          <div className="space-y-4">
+            {revenueByMonth.map((month: any, idx: number) => (
+              <div key={idx} className="flex items-center justify-between p-4 bg-gradient-to-r from-blue-50 to-transparent dark:from-gray-800 dark:to-transparent rounded-lg hover:from-blue-100 dark:hover:from-gray-700 transition-colors border-l-4 border-blue-500">
+                <div>
+                  <p className="font-semibold text-gray-800 dark:text-white">{month._id || 'N/A'}</p>
+                  <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                    {month.count || 0} orders
+                  </p>
+                </div>
+                <p className="font-bold text-lg text-blue-600 dark:text-blue-400">₹{(month.revenue || 0).toLocaleString('en-IN')}</p>
               </div>
-              <p className="font-bold text-lg text-blue-600 dark:text-blue-400">₹{vendor.revenue.toLocaleString('en-IN')}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Top Products */}
-      <div className="bg-card rounded-2xl p-8 shadow-lg border border-border">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-1 h-8 bg-gradient-to-b from-success to-success/60 rounded"></div>
-          <h2 className="text-2xl font-bold text-card-foreground">
-            Top Products
-          </h2>
-        </div>
-        <div className="space-y-4">
-          {topProducts.map((product, idx) => (
-            <div key={idx} className="flex items-center justify-between p-4 bg-gradient-to-r from-green-50 to-transparent dark:from-gray-800 dark:to-transparent rounded-lg hover:from-green-100 dark:hover:from-gray-700 transition-colors border-l-4 border-green-500">
-              <div>
-                <p className="font-semibold text-gray-800 dark:text-white">{product.name}</p>
-                <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                  {product.sales} units sold
-                </p>
-              </div>
-              <p className="font-bold text-lg text-green-600 dark:text-green-400">₹{product.revenue.toLocaleString('en-IN')}</p>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-muted-foreground text-center py-4">No revenue data available</p>
+        )}
       </div>
     </div>
   );

@@ -12,7 +12,7 @@ export interface Category {
 
 export const categoryApi = {
   // Get all categories
-  getCategories: async (page?: number, limit?: number): Promise<{ data: Category[] }> => {
+  getCategories: async (_page?: number, _limit?: number): Promise<{ data: Category[] }> => {
     const response = await apiClient.get(CATEGORY_ENDPOINTS.GET_ALL);
     const data = response.data as ApiResponse<any>;
 

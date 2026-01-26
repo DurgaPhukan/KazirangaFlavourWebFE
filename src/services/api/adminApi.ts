@@ -105,6 +105,33 @@ export const adminApi = {
     return { orders: [], pagination: {} };
   },
 
+  // Get order details
+  getOrderDetails: async (orderId: string) => {
+    const response = await apiClient.get(ADMIN_ENDPOINTS.GET_ORDER_DETAILS(orderId));
+    const data = response.data as ApiResponse<any>;
+
+    if (data.success) {
+      return data.data.order;
+    }
+
+    throw new Error('Failed to fetch order details');
+  },
+
+  // Update order status
+  updateOrderStatus: async (orderId: string, status?: string, paymentStatus?: string) => {
+    const response = await apiClient.put(
+      ADMIN_ENDPOINTS.UPDATE_ORDER(orderId),
+      { status, paymentStatus }
+    );
+    const data = response.data as ApiResponse<any>;
+
+    if (data.success) {
+      return data.data.order;
+    }
+
+    throw new Error(data.message || 'Failed to update order');
+  },
+
   // Get analytics
   getAnalytics: async () => {
     const response = await apiClient.get(ADMIN_ENDPOINTS.GET_ANALYTICS);
@@ -115,5 +142,32 @@ export const adminApi = {
     }
 
     return {};
+  },
+
+  // Update user
+  updateUser: async (userId: string, updateData: any) => {
+    const response = await apiClient.put(
+      ADMIN_ENDPOINTS.UPDATE_USER(userId),
+      updateData
+    );
+    const data = response.data as ApiResponse<any>;
+
+    if (data.success) {
+      return data.data.user;
+    }
+
+    throw new Error(data.message || 'Failed to update user');
+  },
+
+  // Delete user
+  deleteUser: async (userId: string) => {
+    const response = await apiClient.delete(
+      ADMIN_ENDPOINTS.DELETE_USER(userId)
+    );
+    const data = response.data as ApiResponse<any>;
+
+    if (!data.success) {
+      throw new Error(data.message || 'Failed to delete user');
+    }
   },
 };

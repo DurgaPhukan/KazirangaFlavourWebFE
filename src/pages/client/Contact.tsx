@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { Mail, Phone, MapPin, Clock, Send } from 'lucide-react';
 import { Input, Button } from '@/components/common';
 
@@ -13,7 +13,7 @@ export default function Contact() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
 
-  const contactInfo = [
+  const contactInfo = useMemo(() => [
     {
       icon: Phone,
       title: 'Phone',
@@ -43,17 +43,17 @@ export default function Contact() {
         'Sunday: Closed',
       ],
     },
-  ];
+  ], []);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
       [name]: value,
     }));
-  };
+  }, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
     
@@ -66,46 +66,46 @@ export default function Contact() {
     
     // Reset status after 5 seconds
     setTimeout(() => setSubmitStatus('idle'), 5000);
-  };
+  }, []);
 
   return (
-    <div className="min-h-screen bg-light-bg dark:bg-dark-bg">
+    <div className="min-h-screen bg-background">
       <main>
         {/* Hero Section */}
-        <section className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground py-16 md:py-24">
-          <div className="max-w-5xl mx-auto px-4 text-center">
-            <h1 className="text-4xl md:text-5xl font-bold mb-6">Get in Touch</h1>
-            <p className="text-lg md:text-xl text-primary-foreground/80">
+        <section className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground py-12 sm:py-16 md:py-24">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 text-center">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4 sm:mb-6">Get in Touch</h1>
+            <p className="text-base sm:text-lg md:text-xl text-primary-foreground/80">
               We'd love to hear from you. Send us a message and we'll respond as soon as possible.
             </p>
           </div>
         </section>
 
         {/* Content Section */}
-        <section className="max-w-6xl mx-auto px-4 py-16">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 lg:py-16">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-10 lg:gap-12">
             {/* Contact Information */}
             <div>
-              <h2 className="text-3xl font-bold text-light-text dark:text-dark-text mb-8">
+              <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-6 sm:mb-8">
                 Contact Information
               </h2>
 
-              <div className="space-y-8">
+              <div className="space-y-6 sm:space-y-8">
                 {contactInfo.map((info, idx) => {
                   const Icon = info.icon;
                   return (
-                    <div key={idx} className="flex gap-4">
+                    <div key={idx} className="flex gap-3 sm:gap-4">
                       <div className="flex-shrink-0">
-                        <Icon size={24} className="text-primary mt-1" />
+                        <Icon size={20} className="sm:w-6 sm:h-6 text-primary mt-1" />
                       </div>
-                      <div>
-                        <h3 className="font-semibold text-light-text dark:text-dark-text mb-2">
+                      <div className="min-w-0">
+                        <h3 className="font-semibold text-sm sm:text-base text-foreground mb-1.5 sm:mb-2">
                           {info.title}
                         </h3>
                         {info.details.map((detail, detailIdx) => (
                           <p
                             key={detailIdx}
-                            className="text-light-text-secondary dark:text-dark-text-secondary text-sm"
+                            className="text-muted-foreground text-xs sm:text-sm"
                           >
                             {detail}
                           </p>
@@ -117,10 +117,10 @@ export default function Contact() {
               </div>
 
               {/* Map Placeholder */}
-              <div className="mt-8 rounded-lg overflow-hidden h-80 bg-light-surface dark:bg-dark-surface flex items-center justify-center">
+              <div className="mt-6 sm:mt-8 rounded-lg overflow-hidden h-64 sm:h-80 bg-muted/30 dark:bg-muted/10 border border-border dark:border-border/50 flex items-center justify-center">
                 <div className="text-center">
-                  <MapPin size={48} className="text-primary mx-auto mb-2 opacity-50" />
-                  <p className="text-light-text-secondary dark:text-dark-text-secondary">
+                  <MapPin size={40} className="sm:w-12 sm:h-12 text-primary mx-auto mb-2 opacity-50" />
+                  <p className="text-muted-foreground text-sm sm:text-base">
                     Guwahati, Assam, India
                   </p>
                 </div>
@@ -128,24 +128,24 @@ export default function Contact() {
             </div>
 
             {/* Contact Form */}
-            <div className="bg-light-surface dark:bg-dark-surface rounded-lg p-8">
-              <h2 className="text-3xl font-bold text-light-text dark:text-dark-text mb-8">
+            <div className="bg-card dark:bg-card border border-border dark:border-border/50 rounded-lg p-4 sm:p-6 lg:p-8">
+              <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-6 sm:mb-8">
                 Send us a Message
               </h2>
 
               {submitStatus === 'success' && (
-                <div className="mb-6 p-4 bg-success bg-opacity-20 text-success rounded-lg">
+                <div className="mb-4 sm:mb-6 p-3 sm:p-4 bg-green-100 dark:bg-green-950/30 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-800/50 rounded-lg text-sm sm:text-base">
                   Thank you! We've received your message and will get back to you soon.
                 </div>
               )}
 
               {submitStatus === 'error' && (
-                <div className="mb-6 p-4 bg-error bg-opacity-20 text-error rounded-lg">
+                <div className="mb-4 sm:mb-6 p-3 sm:p-4 bg-red-100 dark:bg-red-950/30 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800/50 rounded-lg text-sm sm:text-base">
                   Something went wrong. Please try again.
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-6">
+              <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Input
                     label="Full Name"
@@ -184,7 +184,7 @@ export default function Contact() {
                 />
 
                 <div>
-                  <label className="block text-sm font-medium text-light-text dark:text-dark-text mb-2">
+                  <label className="block text-xs sm:text-sm font-medium text-foreground mb-1.5 sm:mb-2">
                     Message
                   </label>
                   <textarea
@@ -194,16 +194,16 @@ export default function Contact() {
                     placeholder="Your message..."
                     rows={6}
                     required
-                    className="w-full px-4 py-3 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text placeholder-light-text-secondary dark:placeholder-dark-text-secondary focus:outline-none focus:border-primary transition-colors resize-none"
+                    className="w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base rounded-lg border border-border dark:border-border/50 bg-background text-foreground placeholder-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors resize-none"
                   />
                 </div>
 
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full"
+                  className="w-full h-12 sm:h-auto touch-manipulation"
                 >
-                  <Send size={18} />
+                  <Send size={16} className="sm:w-[18px] sm:h-[18px] mr-2" />
                   {isSubmitting ? 'Sending...' : 'Send Message'}
                 </Button>
               </form>
@@ -212,13 +212,13 @@ export default function Contact() {
         </section>
 
         {/* FAQ Section */}
-        <section className="bg-light-surface dark:bg-dark-surface py-16">
-          <div className="max-w-4xl mx-auto px-4">
-            <h2 className="text-3xl font-bold text-light-text dark:text-dark-text text-center mb-12">
+        <section className="bg-muted/30 dark:bg-muted/10 py-12 sm:py-16">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6">
+            <h2 className="text-2xl sm:text-3xl font-bold text-foreground text-center mb-8 sm:mb-12">
               Frequently Asked Questions
             </h2>
 
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               {[
                 {
                   question: 'What are your shipping times?',
@@ -243,19 +243,22 @@ export default function Contact() {
               ].map((faq, idx) => (
                 <details
                   key={idx}
-                  className="group border border-light-border dark:border-dark-border rounded-lg"
+                  className="group border border-border dark:border-border/50 bg-card dark:bg-card rounded-lg"
                 >
-                  <summary className="p-4 cursor-pointer flex items-center justify-between hover:bg-light-bg dark:hover:bg-dark-bg transition-colors">
-                    <span className="font-semibold text-light-text dark:text-dark-text">
+                  <summary className="p-3 sm:p-4 cursor-pointer flex items-center justify-between hover:bg-muted/50 dark:hover:bg-muted/20 transition-colors touch-manipulation">
+                    <span className="font-semibold text-sm sm:text-base text-foreground pr-2">
                       {faq.question}
                     </span>
-                    <span className="text-primary group-open:rotate-180 transition-transform">▼</span>
+                    <span className="text-primary group-open:rotate-180 transition-transform flex-shrink-0">▼</span>
                   </summary>
-                  <div className="px-4 pb-4 text-light-text-secondary dark:text-dark-text-secondary">
+                  <div className="px-3 sm:px-4 pb-3 sm:pb-4 text-xs sm:text-sm text-muted-foreground">
                     {faq.answer}
                   </div>
                 </details>
               ))}
+            </div>
+          </div>
+        </section>
             </div>
           </div>
         </section>

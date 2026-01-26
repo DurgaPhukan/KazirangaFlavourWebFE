@@ -66,7 +66,7 @@ export const ordersApi = {
         total: pagination.total || orders.length,
         page: pagination.page || page,
         pageSize: pagination.limit || pageSize,
-        totalPages: pagination.pages || Math.ceil((pagination.total || orders.length) / pageSize),
+        totalPages: pagination.totalPages || Math.ceil((pagination.total || orders.length) / pageSize),
       };
     }
 

@@ -67,6 +67,7 @@ export const VENDOR_ENDPOINTS = {
   DELETE_PRODUCT: (id: string) => `/vendor/products/${id}`,
   GET_ORDERS: '/vendor/orders',
   GET_ANALYTICS: '/vendor/analytics',
+  GET_EARNINGS: '/vendor/earnings',
   UPDATE_PROFILE: '/vendor/profile',
   UPDATE_INVENTORY: (productId: string) => `/vendor/inventory/${productId}`,
 };
@@ -83,6 +84,8 @@ export const ADMIN_ENDPOINTS = {
   GET_PRODUCTS: '/admin/products',
   TOGGLE_PRODUCT_STATUS: (id: string) => `/admin/products/${id}/toggle-status`,
   GET_ORDERS: '/admin/orders',
+  GET_ORDER_DETAILS: (id: string) => `/admin/orders/${id}`,
+  UPDATE_ORDER: (id: string) => `/admin/orders/${id}`,
   GET_ANALYTICS: '/admin/analytics',
 };
 
@@ -93,4 +96,15 @@ export const CATEGORY_ENDPOINTS = {
   CREATE: '/categories',
   UPDATE: (id: string) => `/categories/${id}`,
   DELETE: (id: string) => `/categories/${id}`,
+};
+
+// Notification Endpoints
+export const NOTIFICATION_ENDPOINTS = {
+  GET_NOTIFICATIONS: '/notifications',
+  GET_UNREAD_COUNT: '/notifications/unread-count',
+  MARK_AS_READ: (id: string) => `/notifications/${id}/read`,
+  MARK_ALL_AS_READ: '/notifications/read-all',
+  DELETE_NOTIFICATION: (id: string) => `/notifications/${id}`,
+  DELETE_ALL_READ: '/notifications/read',
+  CREATE_NOTIFICATION: '/notifications',
 };

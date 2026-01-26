@@ -1,7 +1,7 @@
-# 🤖 AI Coding Instructions for Kaziranga Flavours
+# 🤖 AI Coding Instructions for Kaziranga Flavours Frontend
 
 ## Purpose
-These instructions help AI assistants (like Claude, ChatGPT, etc.) understand the project structure and coding standards for faster, better code generation.
+These instructions help AI assistants (like Claude, ChatGPT, GitHub Copilot) understand the project structure, architecture, and coding standards for faster, more accurate code generation.
 
 ---
 
@@ -10,26 +10,64 @@ These instructions help AI assistants (like Claude, ChatGPT, etc.) understand th
 ### Tech Stack
 - **Framework**: React 19 with TypeScript (strict mode)
 - **Build Tool**: Vite 7
-- **Styling**: Tailwind CSS 4 with custom theme system
+- **Styling**: Tailwind CSS 4 with custom theme system + shadcn/ui components
 - **State Management**: Redux Toolkit
-- **Forms**: React Hook Form + Zod
-- **API**: Axios with interceptors
+- **Routing**: React Router v6
+- **Forms**: React Hook Form + Zod validation
+- **API Client**: Axios with interceptors
+- **Charts**: Chart.js 4 + react-chartjs-2
+- **Icons**: Lucide React + React Icons
 - **Theme**: Custom CSS variables (light/dark mode)
 
 ### Project Structure
 ```
 src/
-├── api/              # API client & endpoints
-├── components/       # React components (common, client, admin, vendor)
-├── constants/        # App constants & configuration
-├── hooks/           # Custom React hooks
-├── pages/           # Page components
-├── store/           # Redux slices
-├── types/           # TypeScript interfaces
-├── utils/           # Helpers & validators
-├── theme/           # Theme configuration
-├── layout/          # Layout components
-└── assets/          # Static files
+├── api/                    # API client & endpoint definitions
+│   ├── client.ts          # Axios instance with interceptors
+│   └── endpoints.ts       # All API endpoint URLs
+├── components/            # React components
+│   ├── common/           # Shared components (Button, Input, Loader, NotificationBell, etc.)
+│   ├── ui/               # shadcn/ui components (Card, Dialog, Badge, etc.)
+│   ├── admin/            # Admin-specific components
+│   ├── vendor/           # Vendor-specific components
+│   └── client/           # Customer-specific components
+├── constants/            # App constants & configuration
+│   ├── index.ts          # Routes, API URLs
+│   └── dummyData.ts      # Mock data for development
+├── hooks/                # Custom React hooks
+│   ├── useAuth.ts        # Authentication hook
+│   ├── useCart.ts        # Shopping cart hook
+│   ├── useTheme.ts       # Theme management
+│   ├── useDebounce.ts    # Debounce hook
+│   └── useLazyImage.ts   # Image lazy loading
+├── layout/               # Layout components
+│   ├── Header.tsx        # Client header
+│   ├── AdminHeader.tsx   # Admin header with NotificationBell
+│   ├── VendorHeader.tsx  # Vendor header with NotificationBell
+│   ├── Footer.tsx        # Footer component
+│   └── *Layout.tsx       # Layout wrappers
+├── pages/                # Page components
+│   ├── admin/            # Admin dashboard pages
+│   ├── vendor/           # Vendor dashboard pages
+│   ├── client/           # Customer-facing pages
+│   └── auth/             # Login, Register pages
+├── routes/               # Route configuration
+│   └── index.tsx         # All route definitions
+├── services/             # API service layer
+│   └── api/              # API methods (adminApi, vendorApi, notificationApi, etc.)
+├── store/                # Redux store
+│   ├── index.ts          # Store configuration
+│   └── slices/           # Redux slices (auth, cart, wishlist, theme)
+├── theme/                # Theme configuration
+│   ├── colors.ts         # Color definitions
+│   └── theme.css         # CSS variables
+├── types/                # TypeScript interfaces
+│   └── index.ts          # All type definitions
+├── utils/                # Utility functions
+│   ├── helpers.ts        # Helper functions (formatPrice, cn, etc.)
+│   └── validators.ts     # Zod validation schemas
+└── lib/                  # Third-party lib configurations
+    └── utils.ts          # shadcn/ui utils
 ```
 
 ---
@@ -38,66 +76,601 @@ src/
 
 ### Color Palette (Use These Exact Values)
 **Primary Colors**
-- Primary: `#285570` (Elegant Teal/Blue)
+- Primary: `#285570` (Elegant Teal/Blue) - Main brand color
 - Primary Light: `#4a7a99` (Lighter Teal)
 - Primary Dark: `#1a3a52` (Darker Teal)
+- Gold: `#d4af37` - Accent for premium features
 
-**Neutral Colors**
-- Off-White: `#faf7f6` (Primary background)
-- Cream: `#fbf4e0` (Secondary background)
-- Light Beige: `#e3ded7` (Tertiary background)
-- Taupe: `#cbcac7` (Border/Divider)
-- Dark Gray: `#333333` (Text)
+**Semantic Colors**
+- Success: `#16a34a` (Green) - Successful actions, delivered status
+- Warning: `#ea580c` (Orange) - Warnings, pending status
+- Error: `#dc2626` (Red) - Errors, cancelled status
+- Info: `#285570` (Primary) - Informational messages
 
-**Accent Colors**
-- Accent Yellow: `#fdf46d` (Highlights/CTA)
-- Accent Olive: `#48501a` (Secondary accent)
-- Success: `#16a34a` (Green)
-- Warning: `#ea580c` (Orange)
-- Error: `#dc2626` (Red)
+**Neutral Colors (Light Mode)**
+- Background: `#fafafa`
+- Surface: `#ffffff`
+- Border: `#e5e7eb`
+- Text Primary: `#111827`
+- Text Secondary: `#6b7280`
 
-### Dark Mode Colors
-- Dark Background: `#1a1a1a`
-- Dark Surface: `#2d2d2d`
-- Dark Text: `#f5f5f5`
-- Dark Border: `#404040`
+**Dark Mode Colors**
+- Dark Background: `#0f172a`
+- Dark Surface: `#1e293b`
+- Dark Border: `#334155`
+- Dark Text: `#f1f5f9`
+- Dark Text Secondary: `#cbd5e1`
 
-### Theme Implementation
-- Use CSS custom properties (variables) in `src/theme/theme.css`
-- Use Tailwind configuration for utility classes
-- Implement `ThemeProvider` context for switching themes
-- Use `useTheme` hook to access theme values
+### Using Theme Colors
+```tsx
+// ✅ DO: Use Tailwind utility classes
+<div className="bg-primary text-white hover:bg-primary/90">
+  Primary Button
+</div>
+
+// ✅ DO: Support dark mode
+<div className="bg-white dark:bg-dark-surface text-gray-900 dark:text-gray-100">
+  Content
+</div>
+
+// ✅ DO: Use semantic colors
+<Badge className="bg-success">Delivered</Badge>
+<Badge className="bg-warning">Pending</Badge>
+<Badge className="bg-error">Cancelled</Badge>
+
+// ❌ DON'T: Use hardcoded hex colors
+<div style={{ color: '#285570' }}>Bad</div>
+```
 
 ---
 
-## 💻 Coding Standards
+## 💻 Coding Standards & Best Practices
 
 ### TypeScript Rules
 ```typescript
-// ✅ DO: Always define types
-interface ComponentProps {
-  title: string;
-  onClick?: () => void;
+// ✅ DO: Always define types explicitly
+interface UserProps {
+  user: {
+    id: string;
+    name: string;
+    email: string;
+  };
+  onUpdate: (user: User) => void;
 }
 
-// ❌ DON'T: Use any type
-const component: any = {};
-
-// ✅ DO: Use type-only imports
-import type { Product } from '@/types';
+// ✅ DO: Use type-only imports when possible
+import type { Product, Order } from '@/types';
 import { formatPrice } from '@/utils/helpers';
 
 // ✅ DO: Define return types for functions
 function calculateTotal(items: CartItem[]): number {
-  return items.reduce((sum, item) => sum + item.price, 0);
+  return items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+}
+
+// ❌ DON'T: Use any type
+const data: any = {}; // Bad
+
+// ❌ DON'T: Skip return types
+function getData() { // Bad - return type is implicit
+  return { data: [] };
 }
 ```
 
-### React Component Rules
+### React Component Best Practices
 ```typescript
 // ✅ DO: Use functional components with proper typing
-interface MyComponentProps {
-  title: string;
+interface ProductCardProps {
+  product: Product;
+  onAddToCart: (productId: string) => void;
+  className?: string;
+}
+
+export default function ProductCard({ product, onAddToCart, className }: ProductCardProps) {
+  const handleClick = () => {
+    onAddToCart(product._id);
+  };
+
+  return (
+    <div className={cn('rounded-lg border p-4', className)}>
+      <h3>{product.name}</h3>
+      <Button onClick={handleClick}>Add to Cart</Button>
+    </div>
+  );
+}
+
+// ✅ DO: Use destructuring for props and hooks
+const { user, isAuthenticated } = useAuth();
+const { items, totalPrice } = useCart();
+
+// ✅ DO: Keep components small and focused (< 300 lines)
+// If a component grows too large, split it into smaller components
+
+// ❌ DON'T: Use class components
+class OldComponent extends React.Component {} // Bad
+
+// ❌ DON'T: Directly mutate state
+items.push(newItem); // Bad
+setItems([...items, newItem]); // Good
+```
+
+### File Naming Conventions
+```
+Components: PascalCase          → ProductCard.tsx, NotificationBell.tsx
+Pages: PascalCase               → Dashboard.tsx, Analytics.tsx
+Hooks: camelCase with "use"     → useAuth.ts, useNotifications.ts
+Utils: camelCase                → helpers.ts, validators.ts
+Types/Interfaces: PascalCase    → types/index.ts
+API Services: camelCase         → adminApi.ts, notificationApi.ts
+Redux Slices: camelCase         → authSlice.ts, cartSlice.ts
+```
+
+---
+
+## 🎯 Common Development Patterns
+
+### 1. Creating a Page Component
+```typescript
+import { useState, useEffect } from 'react';
+import { Loader } from '@/components/common';
+import { adminApi } from '@/services/api/adminApi';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+
+export default function Dashboard() {
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        const response = await adminApi.getDashboard();
+        setData(response);
+      } catch (error) {
+        console.error('Error fetching dashboard:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
+
+  if (isLoading) return <Loader />;
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-3xl font-bold">Dashboard</h1>
+      <Card>
+        <CardHeader>
+          <CardTitle>Stats</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {/* Content here */}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+```
+
+### 2. Making API Calls
+```typescript
+import { adminApi } from '@/services/api/adminApi';
+
+// ✅ DO: Use try-catch for error handling
+const handleSubmit = async (data: FormData) => {
+  try {
+    await adminApi.updateUser(userId, data);
+    alert('User updated successfully!');
+  } catch (error: any) {
+    console.error('Error:', error);
+    alert(error?.response?.data?.message || 'Failed to update user');
+  }
+};
+
+// ✅ DO: Handle loading states
+const [isLoading, setIsLoading] = useState(false);
+
+const fetchData = async () => {
+  setIsLoading(true);
+  try {
+    const data = await adminApi.getData();
+    setData(data);
+  } catch (error) {
+    console.error(error);
+  } finally {
+    setIsLoading(false);
+  }
+};
+```
+
+### 3. Using Redux Store
+```typescript
+import { useSelector, useDispatch } from 'react-redux';
+import type { RootState } from '@/store';
+import { logout } from '@/store/slices/authSlice';
+import { addToCart } from '@/store/slices/cartSlice';
+
+const MyComponent = () => {
+  const dispatch = useDispatch();
+  const user = useSelector((state: RootState) => state.auth.user);
+  const cartItems = useSelector((state: RootState) => state.cart.items);
+
+  const handleAddToCart = (product: Product) => {
+    dispatch(addToCart({
+      productId: product._id,
+      quantity: 1,
+      price: product.price,
+      name: product.name,
+    }));
+  };
+
+  const handleLogout = () => {
+    dispatch(logout());
+  };
+
+  return <div>{user?.name}</div>;
+};
+```
+
+### 4. Form Handling with Validation
+```typescript
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+
+const formSchema = z.object({
+  name: z.string().min(2, 'Name must be at least 2 characters'),
+  email: z.string().email('Invalid email address'),
+  price: z.number().positive('Price must be positive'),
+});
+
+type FormData = z.infer<typeof formSchema>;
+
+export default function ProductForm() {
+  const form = useForm<FormData>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      name: '',
+      email: '',
+      price: 0,
+    },
+  });
+
+  const onSubmit = async (data: FormData) => {
+    try {
+      // API call here
+      console.log(data);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  return (
+    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <Input
+        {...form.register('name')}
+        label="Name"
+        error={form.formState.errors.name?.message}
+      />
+      <Input
+        {...form.register('email')}
+        type="email"
+        label="Email"
+        error={form.formState.errors.email?.message}
+      />
+      <Button type="submit">Submit</Button>
+    </form>
+  );
+}
+```
+
+### 5. Using shadcn/ui Components
+```typescript
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+
+// ✅ Example usage
+<Card>
+  <CardHeader>
+    <CardTitle>Order Details</CardTitle>
+  </CardHeader>
+  <CardContent>
+    <Badge className="bg-success">Delivered</Badge>
+  </CardContent>
+</Card>
+
+<Dialog open={isOpen} onOpenChange={setIsOpen}>
+  <DialogContent>
+    <DialogHeader>
+      <DialogTitle>Confirm Action</DialogTitle>
+    </DialogHeader>
+    <p>Are you sure?</p>
+    <Button onClick={handleConfirm}>Confirm</Button>
+  </DialogContent>
+</Dialog>
+```
+
+---
+
+## 🔐 Authentication & Authorization
+
+### Role-Based Access
+```typescript
+// User roles: 'customer' | 'vendor' | 'admin'
+
+// In pages
+import { ProtectedRoute } from '@/components/common';
+
+<Route
+  path="/admin/*"
+  element={
+    <ProtectedRoute requiredRole="admin">
+      <AdminLayout />
+    </ProtectedRoute>
+  }
+/>
+
+// In components
+const { user, isAuthenticated } = useAuth();
+
+if (user?.role === 'admin') {
+  // Show admin features
+}
+```
+
+### Auth Flow
+1. Login → JWT token stored in localStorage
+2. Token included in API requests via Axios interceptor
+3. Refresh token on 401 errors
+4. Logout → Clear token and redirect
+
+---
+
+## 🔔 Notification System
+
+### Using Notifications
+```typescript
+import { NotificationBell } from '@/components/common';
+
+// In headers
+<Header>
+  <NotificationBell /> {/* Automatically polls for new notifications */}
+</Header>
+
+// Notification types: order, payment, promotion, system, review, vendor
+// Notifications auto-navigate to actionUrl when clicked
+```
+
+---
+
+## 📊 Data Visualization (Chart.js)
+
+### Creating Charts
+```typescript
+import { Line, Bar, Doughnut } from 'react-chartjs-2';
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  BarElement,
+  ArcElement,
+  Title,
+  Tooltip,
+  Legend,
+} from 'chart.js';
+
+// Register components
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  BarElement,
+  ArcElement,
+  Title,
+  Tooltip,
+  Legend
+);
+
+// Use in component
+<Line
+  data={{
+    labels: ['Jan', 'Feb', 'Mar'],
+    datasets: [{
+      label: 'Revenue',
+      data: [12000, 19000, 15000],
+      borderColor: '#285570',
+      backgroundColor: 'rgba(40, 85, 112, 0.1)',
+    }],
+  }}
+  options={{
+    responsive: true,
+    plugins: {
+      legend: { position: 'top' },
+    },
+  }}
+/>
+```
+
+---
+
+## 🛠️ Utility Functions
+
+### Common Utilities (src/utils/helpers.ts)
+```typescript
+// Format price
+formatPrice(1000); // "₹1,000"
+
+// Combine class names
+cn('base-class', condition && 'conditional-class', className);
+
+// Format date
+formatDate(new Date()); // "Jan 25, 2026"
+
+// Truncate text
+truncateText('Long text...', 50); // "Long text..."
+```
+
+---
+
+## 🎨 Styling Guidelines
+
+### Tailwind Classes
+```tsx
+// ✅ DO: Use utility classes
+<div className="flex items-center gap-4 p-6 rounded-lg shadow-md bg-white hover:shadow-lg transition-shadow">
+
+// ✅ DO: Use responsive prefixes
+<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+
+// ✅ DO: Group related classes
+<Button className="
+  px-4 py-2 rounded-lg
+  bg-primary text-white
+  hover:bg-primary/90
+  disabled:opacity-50 disabled:cursor-not-allowed
+  transition-all duration-200
+">
+
+// ❌ DON'T: Use inline styles unless absolutely necessary
+<div style={{ color: 'red' }}> {/* Avoid */}
+```
+
+---
+
+## 📁 Project-Specific Information
+
+### Available Routes
+- **Customer**: /, /products, /cart, /orders, /profile
+- **Vendor**: /vendor/dashboard, /vendor/products, /vendor/orders, /vendor/analytics
+- **Admin**: /admin/dashboard, /admin/users, /admin/vendors, /admin/orders, /admin/products, /admin/categories
+
+### API Endpoints Location
+All API endpoints are defined in `src/api/endpoints.ts`:
+- AUTH_ENDPOINTS
+- PRODUCT_ENDPOINTS
+- CART_ENDPOINTS
+- ORDER_ENDPOINTS
+- USER_ENDPOINTS
+- VENDOR_ENDPOINTS
+- ADMIN_ENDPOINTS
+- CATEGORY_ENDPOINTS
+- NOTIFICATION_ENDPOINTS
+
+### Available Hooks
+- `useAuth()` - Authentication state
+- `useCart()` - Shopping cart
+- `useTheme()` - Theme switching
+- `useDebounce()` - Debounce values
+- `useLazyImage()` - Lazy load images
+
+---
+
+## ⚡ Performance Best Practices
+
+```typescript
+// ✅ DO: Use lazy loading for routes
+const Dashboard = lazy(() => import('@/pages/admin/Dashboard'));
+
+// ✅ DO: Memoize expensive calculations
+const total = useMemo(() => 
+  items.reduce((sum, item) => sum + item.price, 0),
+  [items]
+);
+
+// ✅ DO: Debounce search inputs
+const debouncedSearch = useDebounce(searchTerm, 500);
+
+// ✅ DO: Use pagination for large lists
+const [page, setPage] = useState(1);
+const { data } = await api.getProducts({ page, limit: 20 });
+```
+
+---
+
+## 🐛 Error Handling
+
+```typescript
+// ✅ DO: Handle errors gracefully
+try {
+  await api.updateOrder(id, data);
+  alert('Success!');
+} catch (error: any) {
+  console.error('Error updating order:', error);
+  alert(error?.response?.data?.message || 'Something went wrong');
+}
+
+// ✅ DO: Use error boundaries for component errors
+<ErrorBoundary>
+  <MyComponent />
+</ErrorBoundary>
+```
+
+---
+
+## 📝 Code Review Checklist
+
+Before committing code, ensure:
+- [ ] All TypeScript types are properly defined
+- [ ] Components are properly typed with interfaces
+- [ ] Error handling is implemented
+- [ ] Loading states are handled
+- [ ] Dark mode is supported (use dark: prefix)
+- [ ] Responsive design is implemented (use sm:, md:, lg: prefixes)
+- [ ] No console.log statements (use console.error for errors)
+- [ ] File naming conventions are followed
+- [ ] Components are under 300 lines
+- [ ] API calls use try-catch
+- [ ] Forms have validation
+- [ ] Accessibility attributes are included (aria-label, alt tags)
+
+---
+
+## 🚀 Quick Reference
+
+### Adding a New Page
+1. Create component in `src/pages/<role>/`
+2. Add route in `src/routes/index.tsx`
+3. Create API service if needed in `src/services/api/`
+4. Add types to `src/types/index.ts`
+5. Test with different roles
+
+### Adding a New Feature
+1. Define TypeScript interfaces
+2. Create API endpoints in `endpoints.ts`
+3. Create API service methods
+4. Create UI components
+5. Connect to Redux if state needed
+6. Add error handling and loading states
+
+### Common Issues
+- **Import errors**: Use `@/` alias for src imports
+- **Type errors**: Check `src/types/index.ts` for definitions
+- **API errors**: Check `src/api/client.ts` interceptors
+- **Style not applying**: Check Tailwind config and theme.css
+
+---
+
+## 💡 Pro Tips
+
+1. **Use the cn() utility** from `@/lib/utils` for conditional classes
+2. **Check existing components** in `src/components/ui/` before creating new ones
+3. **Follow the pattern** of existing pages when creating new ones
+4. **Use NotificationBell** for real-time updates (already integrated)
+5. **Leverage shadcn/ui components** - they're pre-styled and accessible
+6. **Check NOTIFICATION_SYSTEM.md** for notification implementation details
+
+---
+
+**Last Updated**: January 25, 2026
+**Version**: 2.0.0
   className?: string;
 }
 

@@ -1,37 +1,45 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Download, TrendingUp, DollarSign, Calendar, CreditCard, AlertCircle } from 'lucide-react';
-import { Button } from '@/components/common';
+import { Button, Loader } from '@/components/common';
+import { vendorApi } from '@/services/api/vendorApi';
 
 export default function EarningsReport() {
   const [selectedPeriod, setSelectedPeriod] = useState<'week' | 'month' | 'year'>('month');
+  const [earningsData, setEarningsData] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const earnings = [
-    { month: 'January', total: 45230, orders: 128, avgOrder: 353, commission: 4523, payout: 40707 },
-    { month: 'February', total: 52100, orders: 142, avgOrder: 367, commission: 5210, payout: 46890 },
-    { month: 'March', total: 61500, orders: 165, avgOrder: 373, commission: 6150, payout: 55350 },
-    { month: 'April', total: 58900, orders: 151, avgOrder: 390, commission: 5890, payout: 53010 },
-    { month: 'May', total: 67200, orders: 178, avgOrder: 378, commission: 6720, payout: 60480 },
-    { month: 'June', total: 73450, orders: 192, avgOrder: 383, commission: 7345, payout: 66105 },
-  ];
+  useEffect(() => {
+    const fetchEarnings = async () => {
+      try {
+        setIsLoading(true);
+        const data = await vendorApi.getEarnings();
+        setEarningsData(data);
+      } catch (error) {
+        console.error('Error fetching earnings:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchEarnings();
+  }, [selectedPeriod]);
 
-  const totalEarnings = earnings.reduce((sum, m) => sum + m.total, 0);
-  const totalOrders = earnings.reduce((sum, m) => sum + m.orders, 0);
-  const avgEarnings = (totalEarnings / earnings.length).toFixed(0);
-  const totalCommission = earnings.reduce((sum, m) => sum + m.commission, 0);
-  const totalPayout = earnings.reduce((sum, m) => sum + m.payout, 0);
-  const outstandingBalance = 12450;
+  if (isLoading) {
+    return <Loader />;
+  }
 
-  const payouts = [
-    { date: '2024-06-05', amount: 66105, status: 'completed', transactionId: 'TXN-20240605-001', method: 'Bank Transfer' },
-    { date: '2024-05-05', amount: 60480, status: 'completed', transactionId: 'TXN-20240505-001', method: 'Bank Transfer' },
-    { date: '2024-04-05', amount: 53010, status: 'completed', transactionId: 'TXN-20240405-001', method: 'Bank Transfer' },
-    { date: '2024-03-05', amount: 55350, status: 'processing', transactionId: 'TXN-20240305-001', method: 'Bank Transfer' },
-  ];
+  const earnings = earningsData?.monthlyEarnings || [];
+  const totalEarnings = earningsData?.totalEarnings || 0;
+  const totalOrders = earningsData?.totalOrders || 0;
+  const avgEarnings = earnings.length > 0 ? (totalEarnings / earnings.length).toFixed(0) : '0';
+  const totalCommission = earningsData?.totalCommission || 0;
+  const totalPayout = earningsData?.totalPayout || 0;
+  const outstandingBalance = earningsData?.outstandingBalance || 0;
+
+  const payouts = earningsData?.payouts || [];
 
   const taxBreakdown = {
     grossRevenue: totalEarnings,
     platformCommission: totalCommission,
-    gst: totalCommission * 0.18,
     netEarnings: totalPayout,
   };
 
@@ -113,18 +121,10 @@ export default function EarningsReport() {
           </div>
           <div className="flex justify-between items-center p-3 bg-light-bg dark:bg-dark-bg rounded">
             <span className="text-light-text-secondary dark:text-dark-text-secondary">
-              Platform Commission (10%)
+              Platform Commission (10% + 18% GST)
             </span>
             <span className="font-semibold text-error">
               - ₹{taxBreakdown.platformCommission.toLocaleString('en-IN')}
-            </span>
-          </div>
-          <div className="flex justify-between items-center p-3 bg-light-bg dark:bg-dark-bg rounded">
-            <span className="text-light-text-secondary dark:text-dark-text-secondary">
-              GST on Commission (18%)
-            </span>
-            <span className="font-semibold text-error">
-              - ₹{taxBreakdown.gst.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
             </span>
           </div>
           <div className="border-t border-light-border dark:border-dark-border pt-3 mt-3">
@@ -275,6 +275,7 @@ export default function EarningsReport() {
                     </span>
                   </td>
                   <td className="px-6 py-4 font-mono text-xs text-light-text-secondary dark:text-dark-text-secondary">
+                    {payout.transactionId}
                   </td>
                 </tr>
               ))}

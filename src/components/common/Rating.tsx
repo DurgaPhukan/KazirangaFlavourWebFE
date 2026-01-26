@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useCallback } from 'react';
 import { Star } from 'lucide-react';
 
 interface RatingProps {
@@ -10,29 +10,31 @@ interface RatingProps {
   className?: string;
 }
 
-const Rating: React.FC<RatingProps> = ({
+const Rating = React.memo<RatingProps>(function Rating({
   value,
   max = 5,
   size = 'md',
   interactive = false,
   onChange,
   className = '',
-}) => {
-  const sizeClasses = {
+}) {
+  const sizeClasses = useMemo(() => ({
     sm: 'h-3 w-3',
     md: 'h-5 w-5',
     lg: 'h-6 w-6',
-  };
+  }), []);
 
-  const handleClick = (rating: number) => {
+  const stars = useMemo(() => Array.from({ length: max }, (_, i) => i + 1), [max]);
+
+  const handleClick = useCallback((rating: number) => {
     if (interactive && onChange) {
       onChange(rating);
     }
-  };
+  }, [interactive, onChange]);
 
   return (
     <div className={`flex gap-1 ${className}`}>
-      {Array.from({ length: max }, (_, i) => i + 1).map((star) => (
+      {stars.map((star) => (
         <button
           key={star}
           onClick={() => handleClick(star)}
@@ -50,6 +52,6 @@ const Rating: React.FC<RatingProps> = ({
       ))}
     </div>
   );
-};
+});
 
 export default Rating;

@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
-import { User, MapPin, LogOut, ChevronRight, Edit, Camera, Plus, Trash2, Check, X } from 'lucide-react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { User, MapPin, LogOut, ChevronRight, Edit, Camera, Plus, Trash2 } from 'lucide-react';
 import { Button, Input, SEO, Loader } from '@/components/common';
 import { userApi } from '@/services/api/userApi';
+import { ordersApi } from '@/services/api/ordersApi';
 import type { Address as AddressType } from '@/types';
 import { useDispatch, useSelector } from 'react-redux';
 import { logout, setUser } from '@/store/slices/authSlice';
@@ -17,22 +18,9 @@ interface ProfileFormData {
   avatar?: string;
 }
 
-interface Address {
-  id: string;
-  name: string;
-  phone?: string;
-  street: string;
-  city: string;
-  state: string;
-  pincode?: string;
-  postalCode?: string;
-  isDefault: boolean;
-}
-
 export default function Profile() {
   const [activeTab, setActiveTab] = useState<'profile' | 'addresses' | 'settings'>('profile');
   const [isEditingProfile, setIsEditingProfile] = useState(false);
-  const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const dispatch = useDispatch();
@@ -47,6 +35,11 @@ export default function Profile() {
   });
 
   const [addresses, setAddresses] = useState<AddressType[]>([]);
+  const [stats, setStats] = useState({
+    totalOrders: 0,
+    wishlistItems: 0,
+    loyaltyPoints: 0,
+  });
 
   useEffect(() => {
     if (user) {
@@ -60,36 +53,52 @@ export default function Profile() {
   }, [user]);
 
   useEffect(() => {
-    const fetchAddresses = async () => {
+    const fetchData = async () => {
       try {
         setIsLoading(true);
+        
+        // Fetch addresses
         const addressesResponse = await userApi.getAddresses();
         setAddresses(addressesResponse);
+        
+        // Fetch orders count
+        const ordersResponse = await ordersApi.getUserOrders('', 1, 1);
+        const totalOrders = ordersResponse.total || 0;
+        
+        // Fetch wishlist count
+        const wishlistResponse = await userApi.getWishlist();
+        const wishlistCount = wishlistResponse.length || 0;
+        
+        setStats({
+          totalOrders,
+          wishlistItems: wishlistCount,
+          loyaltyPoints: totalOrders * 100, // Simple calculation: 100 points per order
+        });
       } catch (error) {
-        console.error('Error fetching addresses:', error);
+        console.error('Error fetching data:', error);
         dispatch(addToast({
           type: 'error',
-          message: 'Failed to load addresses',
+          message: 'Failed to load profile data',
         }));
       } finally {
         setIsLoading(false);
       }
     };
 
-    fetchAddresses();
+    fetchData();
   }, [dispatch]);
 
-  const stats = [
-    { label: 'Total Orders', value: '12', icon: '📦' },
-    { label: 'Wishlist Items', value: '8', icon: '❤️' },
-    { label: 'Loyalty Points', value: '2,450', icon: '⭐' },
-  ];
+  const statsArray = useMemo(() => [
+    { label: 'Total Orders', value: stats.totalOrders.toString(), icon: '📦' },
+    { label: 'Wishlist Items', value: stats.wishlistItems.toString(), icon: '❤️' },
+    { label: 'Loyalty Points', value: stats.loyaltyPoints.toLocaleString(), icon: '⭐' },
+  ], [stats.totalOrders, stats.wishlistItems, stats.loyaltyPoints]);
 
-  const handleProfileChange = (field: keyof ProfileFormData, value: string) => {
+  const handleProfileChange = useCallback((field: keyof ProfileFormData, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
-  };
+  }, []);
 
-  const handleSaveProfile = async () => {
+  const handleSaveProfile = useCallback(async () => {
     try {
       setIsSaving(true);
       const updatedUser = await userApi.updateProfile(formData);
@@ -107,16 +116,16 @@ export default function Profile() {
     } finally {
       setIsSaving(false);
     }
-  };
+  }, [dispatch, formData]);
 
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
     if (confirm('Are you sure you want to logout?')) {
       dispatch(logout());
       navigate(ROUTES.LOGIN);
     }
-  };
+  }, [dispatch, navigate]);
 
-  const handleDeleteAddress = async (id: string) => {
+  const handleDeleteAddress = useCallback(async (id: string) => {
     if (confirm('Are you sure you want to delete this address?')) {
       try {
         await userApi.deleteAddress(id);
@@ -132,7 +141,7 @@ export default function Profile() {
         }));
       }
     }
-  };
+  }, [dispatch]);
 
   if (!user) {
     return (
@@ -146,52 +155,52 @@ export default function Profile() {
   }
 
   return (
-    <div className="min-h-screen bg-light-bg dark:bg-dark-bg">
+    <div className="min-h-screen bg-background">
       <SEO 
         title="My Profile"
         description="Manage your profile, addresses, and account settings"
       />
 
-      <main className="max-w-6xl mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
           {/* Sidebar */}
-          <div className="lg:col-span-1">
+          <div className="lg:col-span-1 space-y-4 sm:space-y-6">
             {/* Profile Card */}
-            <div className="bg-light-surface dark:bg-dark-surface rounded-lg p-6 text-center mb-6">
-              <div className="relative w-24 h-24 mx-auto mb-4">
+            <div className="bg-card dark:bg-card border border-border dark:border-border/50 rounded-lg p-4 sm:p-6 text-center">
+              <div className="relative w-20 h-20 sm:w-24 sm:h-24 mx-auto mb-3 sm:mb-4">
                 <img
                   src={user.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(`${user.firstName} ${user.lastName}`)}
                   alt={`${user.firstName} ${user.lastName}`}
-                  className="w-full h-full rounded-full object-cover"
+                  className="w-full h-full rounded-full object-cover border-2 border-border dark:border-border/50"
                 />
-                <button className="absolute bottom-0 right-0 bg-primary text-white p-2 rounded-full hover:bg-primary-dark transition-colors">
-                  <Camera size={16} />
+                <button className="absolute bottom-0 right-0 bg-primary text-primary-foreground p-1.5 sm:p-2 rounded-full hover:bg-primary/90 transition-colors touch-manipulation">
+                  <Camera size={14} className="sm:w-4 sm:h-4" />
                 </button>
               </div>
-              <h2 className="text-xl font-bold text-light-text dark:text-dark-text">
+              <h2 className="text-lg sm:text-xl font-bold text-foreground truncate px-2">
                 {user.firstName} {user.lastName}
               </h2>
-              <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary mt-1">
+              <p className="text-xs sm:text-sm text-muted-foreground mt-1 truncate px-2">
                 {user.email}
               </p>
-              <p className="text-xs text-light-text-secondary dark:text-dark-text-secondary mt-2">
-                Member since {new Date(user.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+              <p className="text-xs text-muted-foreground mt-1.5 sm:mt-2">
+                Member since {new Date(user.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
               </p>
             </div>
 
             {/* Stats */}
-            <div className="space-y-3 mb-6">
-              {stats.map((stat, idx) => (
+            <div className="grid grid-cols-3 lg:grid-cols-1 gap-2 sm:gap-3">
+              {statsArray.map((stat, idx) => (
                 <div
                   key={idx}
-                  className="bg-light-surface dark:bg-dark-surface rounded-lg p-4 flex items-center gap-4"
+                  className="bg-card dark:bg-card border border-border dark:border-border/50 rounded-lg p-2 sm:p-4 flex flex-col lg:flex-row items-center lg:gap-4 text-center lg:text-left"
                 >
-                  <span className="text-2xl">{stat.icon}</span>
-                  <div>
-                    <p className="text-xs text-light-text-secondary dark:text-dark-text-secondary">
+                  <span className="text-xl sm:text-2xl mb-1 lg:mb-0">{stat.icon}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs text-muted-foreground truncate">
                       {stat.label}
                     </p>
-                    <p className="font-bold text-light-text dark:text-dark-text text-lg">
+                    <p className="font-bold text-foreground text-sm sm:text-lg truncate">
                       {stat.value}
                     </p>
                   </div>
@@ -200,7 +209,7 @@ export default function Profile() {
             </div>
 
             {/* Navigation */}
-            <div className="space-y-2">
+            <div className="space-y-1.5 sm:space-y-2">
               {[
                 { id: 'profile', label: 'Profile Information', icon: User },
                 { id: 'addresses', label: 'Addresses', icon: MapPin },
@@ -209,21 +218,21 @@ export default function Profile() {
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id as typeof activeTab)}
-                  className={`w-full flex items-center justify-between px-4 py-3 rounded-lg font-medium transition-colors ${
+                  className={`w-full flex items-center justify-between px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg font-medium text-sm sm:text-base transition-all touch-manipulation ${
                     activeTab === item.id
-                      ? 'bg-primary text-white'
-                      : 'bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text hover:bg-light-surface-hover dark:hover:bg-dark-surface-hover'
+                      ? 'bg-primary text-primary-foreground shadow-md'
+                      : 'bg-card dark:bg-card text-foreground hover:bg-muted dark:hover:bg-muted/20 border border-border dark:border-border/50'
                   }`}
                 >
-                  <span className="flex items-center gap-2">
+                  <span className="flex items-center gap-2 min-w-0">
                     {typeof item.icon === 'string' ? (
-                      <span>{item.icon}</span>
+                      <span className="flex-shrink-0">{item.icon}</span>
                     ) : (
-                      <item.icon size={18} />
+                      <item.icon size={16} className="sm:w-[18px] sm:h-[18px] flex-shrink-0" />
                     )}
-                    {item.label}
+                    <span className="truncate">{item.label}</span>
                   </span>
-                  <ChevronRight size={18} />
+                  <ChevronRight size={16} className="sm:w-[18px] sm:h-[18px] flex-shrink-0" />
                 </button>
               ))}
             </div>
@@ -231,10 +240,10 @@ export default function Profile() {
             {/* Logout */}
             <Button 
               variant="secondary" 
-              className="w-full mt-6"
+              className="w-full h-12 sm:h-auto touch-manipulation"
               onClick={handleLogout}
             >
-              <LogOut size={18} />
+              <LogOut size={16} className="sm:w-[18px] sm:h-[18px] mr-2" />
               Logout
             </Button>
           </div>
@@ -243,24 +252,25 @@ export default function Profile() {
           <div className="lg:col-span-2">
             {/* Profile Tab */}
             {activeTab === 'profile' && (
-              <div className="bg-light-surface dark:bg-dark-surface rounded-lg p-8">
-                <div className="flex items-center justify-between mb-8">
-                  <h2 className="text-2xl font-bold text-light-text dark:text-dark-text">
+              <div className="bg-card dark:bg-card border border-border dark:border-border/50 rounded-lg p-4 sm:p-6 lg:p-8">
+                <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-3 mb-6 sm:mb-8">
+                  <h2 className="text-xl sm:text-2xl font-bold text-foreground">
                     Profile Information
                   </h2>
                   {!isEditingProfile && (
                     <Button
                       variant="secondary"
                       onClick={() => setIsEditingProfile(true)}
+                      className="w-full xs:w-auto h-12 sm:h-auto touch-manipulation"
                     >
-                      <Edit size={18} />
+                      <Edit size={16} className="sm:w-[18px] sm:h-[18px] mr-2" />
                       Edit Profile
                     </Button>
                   )}
                 </div>
 
                 {isEditingProfile ? (
-                  <div className="space-y-6">
+                  <div className="space-y-4 sm:space-y-6">
                     <Input
                       label="First Name"
                       value={formData.firstName}
@@ -284,8 +294,8 @@ export default function Profile() {
                       onChange={(e) => handleProfileChange('phoneNumber', e.target.value)}
                     />
 
-                    <div className="space-y-3 pt-6 border-t border-light-border dark:border-dark-border">
-                      <h3 className="font-semibold text-light-text dark:text-dark-text">Change Password</h3>
+                    <div className="space-y-3 pt-4 sm:pt-6 border-t border-border dark:border-border/50">
+                      <h3 className="font-semibold text-sm sm:text-base text-foreground">Change Password</h3>
                       <Input
                         label="Current Password"
                         type="password"
@@ -303,7 +313,7 @@ export default function Profile() {
                       />
                     </div>
 
-                    <div className="flex gap-3">
+                    <div className="flex flex-col xs:flex-row gap-2 sm:gap-3 pt-2">
                       <Button
                         variant="secondary"
                         onClick={() => {
@@ -317,14 +327,14 @@ export default function Profile() {
                             });
                           }
                         }}
-                        className="flex-1"
+                        className="flex-1 h-12 sm:h-auto touch-manipulation"
                         disabled={isSaving}
                       >
                         Cancel
                       </Button>
                       <Button
                         onClick={handleSaveProfile}
-                        className="flex-1"
+                        className="flex-1 h-12 sm:h-auto touch-manipulation"
                         disabled={isSaving}
                       >
                         {isSaving ? 'Saving...' : 'Save Changes'}
@@ -332,45 +342,45 @@ export default function Profile() {
                     </div>
                   </div>
                 ) : (
-                  <div className="space-y-6">
-                    <div className="grid grid-cols-2 gap-6">
+                  <div className="space-y-4 sm:space-y-6">
+                    <div className="grid grid-cols-1 xs:grid-cols-2 gap-4 sm:gap-6">
                       <div>
-                        <label className="block text-sm font-medium text-light-text-secondary dark:text-dark-text-secondary mb-2">
+                        <label className="block text-xs sm:text-sm font-medium text-muted-foreground mb-1.5 sm:mb-2">
                           First Name
                         </label>
-                        <p className="text-light-text dark:text-dark-text">{user.firstName}</p>
+                        <p className="text-sm sm:text-base text-foreground">{user.firstName}</p>
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-light-text-secondary dark:text-dark-text-secondary mb-2">
+                        <label className="block text-xs sm:text-sm font-medium text-muted-foreground mb-1.5 sm:mb-2">
                           Last Name
                         </label>
-                        <p className="text-light-text dark:text-dark-text">{user.lastName}</p>
+                        <p className="text-sm sm:text-base text-foreground">{user.lastName}</p>
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-light-text-secondary dark:text-dark-text-secondary mb-2">
+                        <label className="block text-xs sm:text-sm font-medium text-muted-foreground mb-1.5 sm:mb-2">
                           Email Address
                         </label>
-                        <p className="text-light-text dark:text-dark-text">{user.email}</p>
+                        <p className="text-sm sm:text-base text-foreground truncate">{user.email}</p>
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-light-text-secondary dark:text-dark-text-secondary mb-2">
+                        <label className="block text-xs sm:text-sm font-medium text-muted-foreground mb-1.5 sm:mb-2">
                           Phone Number
                         </label>
-                        <p className="text-light-text dark:text-dark-text">{user.phoneNumber || 'Not provided'}</p>
+                        <p className="text-sm sm:text-base text-foreground">{user.phoneNumber || 'Not provided'}</p>
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-light-text-secondary dark:text-dark-text-secondary mb-2">
+                        <label className="block text-xs sm:text-sm font-medium text-muted-foreground mb-1.5 sm:mb-2">
                           Account Type
                         </label>
-                        <p className="text-light-text dark:text-dark-text capitalize">{user.role}</p>
+                        <p className="text-sm sm:text-base text-foreground capitalize">{user.role}</p>
                       </div>
                     </div>
 
-                    <div className="pt-6 border-t border-light-border dark:border-dark-border">
-                      <label className="block text-sm font-medium text-light-text-secondary dark:text-dark-text-secondary mb-2">
+                    <div className="pt-4 sm:pt-6 border-t border-border dark:border-border/50">
+                      <label className="block text-xs sm:text-sm font-medium text-muted-foreground mb-1.5 sm:mb-2">
                         Member Since
                       </label>
-                      <p className="text-light-text dark:text-dark-text">January 15, 2024</p>
+                      <p className="text-sm sm:text-base text-foreground">January 15, 2024</p>
                     </div>
                   </div>
                 )}

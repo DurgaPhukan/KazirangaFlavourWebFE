@@ -222,18 +222,18 @@ const Products: React.FC = () => {
 
       <main className="flex-1">
         {/* Page Header */}
-        <div className="bg-surface dark:bg-dark-surface border-b border-border dark:border-dark-border py-8">
-          <div className="max-w-7xl mx-auto px-4">
-            <h1 className="text-3xl font-bold text-on-surface mb-4">All Products</h1>
-            <p className="text-text-secondary">
+        <div className="bg-card dark:bg-card border-b border-border py-6 sm:py-8">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6">
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-2 sm:mb-4">All Products</h1>
+            <p className="text-sm sm:text-base text-muted-foreground">
               Browse our collection of authentic Assamese products
             </p>
           </div>
         </div>
 
         {/* Search Section */}
-        <div className="bg-background dark:bg-dark-background py-6 sticky top-20 z-30">
-          <div className="max-w-7xl mx-auto px-4">
+        <div className="bg-background dark:bg-background py-4 sm:py-6 sticky top-[60px] z-30 border-b border-border">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6">
             <SearchBar
               value={searchQuery}
               onChange={handleSearchChange}
@@ -243,8 +243,8 @@ const Products: React.FC = () => {
         </div>
 
         {/* Main Content */}
-        <div className="max-w-7xl mx-auto px-4 py-8">
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 sm:gap-8">
             {/* Filters Sidebar - Desktop */}
             <aside className="hidden lg:block">
               <FilterSidebar
@@ -256,31 +256,31 @@ const Products: React.FC = () => {
             </aside>
 
             {/* Mobile Filter Button */}
-            <div className="lg:hidden flex items-center justify-between mb-6">
-              <h3 className="text-lg font-semibold text-on-surface">
+            <div className="lg:hidden flex items-center justify-between mb-4">
+              <h3 className="text-base sm:text-lg font-semibold text-foreground">
                 Products ({totalProducts})
               </h3>
               <button
                 onClick={() => setIsMobileFilterOpen(!isMobileFilterOpen)}
-                className="flex items-center gap-2 px-4 py-2 bg-surface rounded-lg border border-border dark:bg-dark-surface dark:border-dark-border"
+                className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-card hover:bg-accent rounded-lg border border-border text-foreground transition-colors touch-manipulation"
               >
-                <FiFilter className="w-5 h-5" />
-                Filters
+                <FiFilter className="w-4 h-4 sm:w-5 sm:h-5" />
+                <span className="text-sm sm:text-base">Filters</span>
               </button>
             </div>
 
             {/* Products Section */}
             <div className="lg:col-span-3">
               {/* Sort and Results Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                <div className="text-text-secondary">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
+                <div className="text-sm text-muted-foreground">
                   Showing <span className="font-semibold text-foreground">{products.length}</span> of{' '}
                   <span className="font-semibold text-foreground">{totalProducts}</span> products
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-sm text-text-secondary">Sort by:</span>
+                  <span className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">Sort by:</span>
                   <Select value={sortBy} onValueChange={handleSortChange}>
-                    <SelectTrigger className="w-[180px]">
+                    <SelectTrigger className="w-full sm:w-[180px] h-9 sm:h-10">
                       <SelectValue placeholder="Sort by" />
                     </SelectTrigger>
                     <SelectContent>
@@ -295,7 +295,7 @@ const Products: React.FC = () => {
               </div>
 
               {isMobileFilterOpen && (
-                <div className="mb-6 p-6 bg-surface rounded-lg dark:bg-dark-surface dark:border dark:border-dark-border">
+                <div className="mb-4 sm:mb-6 p-4 sm:p-6 bg-card rounded-lg border border-border">
                   <FilterSidebar
                     filters={filters}
                     selectedFilters={selectedFilters}
@@ -310,20 +310,20 @@ const Products: React.FC = () => {
                   <Loader />
                 </div>
               ) : products.length === 0 ? (
-                <div className="text-center py-12">
-                  <p className="text-text-secondary text-lg mb-4">
+                <div className="text-center py-12 px-4">
+                  <p className="text-muted-foreground text-base sm:text-lg mb-4">
                     No products found matching your criteria
                   </p>
                   <button
                     onClick={handleClearFilters}
-                    className="text-primary hover:text-primary-dark font-medium"
+                    className="text-primary hover:text-primary/80 font-medium transition-colors"
                   >
                     Clear filters
                   </button>
                 </div>
               ) : (
                 <>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-8 sm:mb-12">
                     {products.map((product) => (
                       <ProductCard
                         key={product.id}
@@ -334,18 +334,18 @@ const Products: React.FC = () => {
 
                   {totalPages > 1 && (
                     <Pagination>
-                      <PaginationContent>
+                      <PaginationContent className="flex-wrap">
                         <PaginationItem>
                           <PaginationPrevious 
                             href="#"
                             onClick={(e) => {
                               e.preventDefault();
-                              if (currentPage > 1) setCurrentPage(currentPage - 1);
+                              if (currentPage > 1) handlePageChange(currentPage - 1);
                             }}
                             className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
                           />
                         </PaginationItem>
-                        handlePageChan
+                        
                         {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
                           // Show first page, last page, current page, and pages around current
                           const showPage = 
@@ -375,7 +375,7 @@ const Products: React.FC = () => {
                                   handlePageChange(page);
                                 }}
                                 isActive={currentPage === page}
-                                className="cursor-pointer"
+                                className="cursor-pointer touch-manipulation"
                               >
                                 {page}
                               </PaginationLink>
@@ -388,12 +388,12 @@ const Products: React.FC = () => {
                             href="#"
                             onClick={(e) => {
                               e.preventDefault();
-                              if (currentPage < totalPages) setCurrentPage(currentPage + 1);
+                              if (currentPage < totalPages) handlePageChange(currentPage + 1);
                             }}
                             className={currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
                           />
                         </PaginationItem>
-                      </PaginationContent>handlePageChan
+                      </PaginationContent>
                     </Pagination>
                   )}
                 </>

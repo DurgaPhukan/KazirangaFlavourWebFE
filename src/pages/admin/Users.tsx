@@ -1,67 +1,93 @@
-import { useState } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import type { AdminTableColumn } from '@/components/admin';
 import { AdminTable } from '@/components/admin';
-import { Input } from '@/components/common';
+import { Input, Loader } from '@/components/common';
 import { Search } from 'lucide-react';
+import { adminApi } from '@/services/api/adminApi';
+import { useDispatch } from 'react-redux';
+import { addToast } from '@/store/slices/toastSlice';
 
 export default function AdminUsers() {
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
+  const [users, setUsers] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const dispatch = useDispatch();
 
-  const users = [
-    {
-      id: '1',
-      name: 'Raj Kumar',
-      email: 'raj@example.com',
-      role: 'customer' as const,
-      joinDate: new Date('2024-01-15').toISOString(),
-      totalOrders: 12,
-      totalSpent: 45000,
-      status: 'active' as const,
-    },
-    {
-      id: '2',
-      name: 'Priya Singh',
-      email: 'priya@assamfoods.com',
-      role: 'vendor' as const,
-      joinDate: new Date('2023-12-01').toISOString(),
-      totalOrders: undefined,
-      totalSpent: undefined,
-      status: 'active' as const,
-    },
-    {
-      id: '3',
-      name: 'Amit Patel',
-      email: 'amit@example.com',
-      role: 'customer' as const,
-      joinDate: new Date('2024-02-10').toISOString(),
-      totalOrders: 5,
-      totalSpent: 18500,
-      status: 'inactive' as const,
-    },
-    {
-      id: '4',
-      name: 'Admin User',
-      email: 'admin@kaziranga.com',
-      role: 'admin' as const,
-      joinDate: new Date('2023-01-01').toISOString(),
-      totalOrders: undefined,
-      totalSpent: undefined,
-      status: 'active' as const,
-    },
-  ];
+  useEffect(() => {
+    fetchUsers();
+  }, [roleFilter]);
 
-  const filteredUsers = users.filter(u => {
-    const matchesSearch = u.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         u.email.toLowerCase().includes(searchTerm.toLowerCase());
+  const fetchUsers = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      const data = await adminApi.getUsers(1, 100, { role: roleFilter !== 'all' ? roleFilter : undefined });
+      setUsers(data.users || []);
+    } catch (error) {
+      console.error('Error fetching users:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [roleFilter]);
+
+  const filteredUsers = useMemo(() => users.filter(u => {
+    const fullName = `${u.firstName || ''} ${u.lastName || ''}`.trim();
+    const matchesSearch = fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         (u.email || '').toLowerCase().includes(searchTerm.toLowerCase());
     const matchesRole = roleFilter === 'all' || u.role === roleFilter;
     return matchesSearch && matchesRole;
-  });
+  }), [users, searchTerm, roleFilter]);
 
-  const columns: AdminTableColumn[] = [
+  const handleEditUser = useCallback(async (row: any) => {
+    const newStatus = !row.isActive;
+    if (confirm(`Are you sure you want to ${newStatus ? 'activate' : 'deactivate'} this user?`)) {
+      try {
+        await adminApi.updateUser(row.id, { isActive: newStatus });
+        dispatch(addToast({
+          type: 'success',
+          message: `User ${newStatus ? 'activated' : 'deactivated'} successfully!`,
+        }));
+        fetchUsers(); // Refresh the list
+      } catch (error: any) {
+        dispatch(addToast({
+          type: 'error',
+          message: error.message || 'Failed to update user',
+        }));
+      }
+    }
+  }, [dispatch, fetchUsers]);
+
+  const handleDeleteUser = useCallback(async (row: any) => {
+    if (row.role === 'admin') {
+      dispatch(addToast({
+        type: 'error',
+        message: 'Cannot delete admin users',
+      }));
+      return;
+    }
+
+    if (confirm(`Are you sure you want to delete user ${row.firstName} ${row.lastName}? This action cannot be undone.`)) {
+      try {
+        await adminApi.deleteUser(row.id);
+        dispatch(addToast({
+          type: 'success',
+          message: 'User deleted successfully!',
+        }));
+        fetchUsers(); // Refresh the list
+      } catch (error: any) {
+        dispatch(addToast({
+          type: 'error',
+          message: error.message || 'Failed to delete user',
+        }));
+      }
+    }
+  }, [dispatch, fetchUsers]);
+
+  const columns: AdminTableColumn[] = useMemo(() => [
     {
       header: 'Name',
       accessor: 'name',
+      render: (value: any, row: any) => `${row.firstName || ''} ${row.lastName || ''}`.trim() || 'N/A',
     },
     {
       header: 'Email',
@@ -82,18 +108,23 @@ export default function AdminUsers() {
     },
     {
       header: 'Status',
-      accessor: 'status',
-      render: (value: string) => (
-        <span className={`text-xs font-medium px-2 py-1 rounded-full ${
-          value === 'active' ? 'bg-success bg-opacity-20 text-success' :
-          value === 'inactive' ? 'bg-warning bg-opacity-20 text-warning' :
-          'bg-error bg-opacity-20 text-error'
-        }`}>
-          {value.charAt(0).toUpperCase() + value.slice(1)}
-        </span>
-      ),
+      accessor: 'isActive',
+      render: (value: boolean, row: any) => {
+        const isActive = value !== undefined ? value : row.isActive;
+        return (
+          <span className={`text-xs font-medium px-2 py-1 rounded-full ${
+            isActive ? 'bg-success bg-opacity-20 text-success' : 'bg-warning bg-opacity-20 text-warning'
+          }`}>
+            {isActive ? 'Active' : 'Inactive'}
+          </span>
+        );
+      },
     },
-  ];
+  ], []);
+
+  if (isLoading) {
+    return <Loader />;
+  }
 
   return (
     <div className="space-y-6">
@@ -138,8 +169,8 @@ export default function AdminUsers() {
         <AdminTable
           columns={columns}
           data={filteredUsers}
-          onEdit={(row) => console.log('Edit user:', row)}
-          onDelete={(row) => console.log('Delete user:', row)}
+          onEdit={handleEditUser}
+          onDelete={handleDeleteUser}
         />
       </div>
     </div>
