@@ -81,6 +81,13 @@ export default function NotificationBell() {
     return () => clearInterval(intervalId);
   }, [fetchNotifications, fetchUnreadCount]);
 
+  // Fetch notifications when dropdown is opened
+  useEffect(() => {
+    if (isOpen) {
+      fetchNotifications();
+    }
+  }, [isOpen, fetchNotifications]);
+
   const handleNotificationClick = async (notification: Notification) => {
     try {
       console.log('🔔 Notification clicked:', {

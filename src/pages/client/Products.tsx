@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { FiFilter } from 'react-icons/fi';
+import { SlidersHorizontal, Grid3x3, Grid2x2, X } from 'lucide-react';
 import SearchBar from '@/components/client/SearchBar';
 import FilterSidebar from '@/components/client/FilterSidebar';
 import ProductCard from '@/components/client/ProductCard';
 import { SEO, ScrollToTop, Loader } from '@/components/common';
+import { Badge } from '@/components/ui/badge';
 import { productsApi } from '@/services/api/productsApi';
 import { categoryApi } from '@/services/api/categoryApi';
 import { useDebounce } from '@/hooks/useDebounce';
@@ -32,6 +34,7 @@ const Products: React.FC = () => {
   const [selectedFilters, setSelectedFilters] = useState<Record<string, string[]>>({});
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const [sortBy, setSortBy] = useState<string>('featured');
+  const [viewMode, setViewMode] = useState<'grid' | 'large-grid'>('grid');
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -211,6 +214,23 @@ const Products: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  const removeFilter = useCallback((filterName: string, value: string) => {
+    setSelectedFilters((prev) => ({
+      ...prev,
+      [filterName]: prev[filterName].filter(v => v !== value),
+    }));
+  }, []);
+
+  const getActiveFiltersCount = useMemo(() => {
+    return Object.values(selectedFilters).reduce((sum, arr) => sum + arr.length, 0);
+  }, [selectedFilters]);
+
+  const getFilterLabel = (filterName: string, value: string) => {
+    const filterGroup = filters.find(f => f.title === filterName);
+    const option = filterGroup?.options.find(opt => opt.value === value);
+    return option?.label || value;
+  };
+
   return (
     <>
       <SEO 
@@ -220,24 +240,26 @@ const Products: React.FC = () => {
       />
       <ScrollToTop />
 
-      <main className="flex-1">
+      <main className="flex-1 bg-gradient-to-b from-background via-background to-muted/10">
         {/* Page Header */}
-        <div className="bg-card dark:bg-card border-b border-border py-6 sm:py-8">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6">
-            <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-2 sm:mb-4">All Products</h1>
-            <p className="text-sm sm:text-base text-muted-foreground">
-              Browse our collection of authentic Assamese products
+        <div className="bg-gradient-to-r from-card via-card/95 to-card border-b border-border/50 backdrop-blur-sm">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-foreground mb-3">
+              All Products
+            </h1>
+            <p className="text-base sm:text-lg text-muted-foreground">
+              Discover authentic Assamese products from local artisans and vendors
             </p>
           </div>
         </div>
 
         {/* Search Section */}
-        <div className="bg-background dark:bg-background py-4 sm:py-6 sticky top-[60px] z-30 border-b border-border">
+        <div className="bg-background/80 backdrop-blur-md py-4 sm:py-6 sticky top-[60px] z-30 border-b border-border/50 shadow-sm">
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
             <SearchBar
               value={searchQuery}
               onChange={handleSearchChange}
-              placeholder="Search for products, vendors, categories..."
+              placeholder="Search for products, categories, vendors..."
             />
           </div>
         </div>
@@ -246,7 +268,7 @@ const Products: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 sm:gap-8">
             {/* Filters Sidebar - Desktop */}
-            <aside className="hidden lg:block">
+            <aside className="hidden lg:block lg:sticky lg:top-32 lg:self-start">
               <FilterSidebar
                 filters={filters}
                 selectedFilters={selectedFilters}
@@ -255,47 +277,109 @@ const Products: React.FC = () => {
               />
             </aside>
 
-            {/* Mobile Filter Button */}
-            <div className="lg:hidden flex items-center justify-between mb-4">
-              <h3 className="text-base sm:text-lg font-semibold text-foreground">
-                Products ({totalProducts})
-              </h3>
-              <button
-                onClick={() => setIsMobileFilterOpen(!isMobileFilterOpen)}
-                className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-card hover:bg-accent rounded-lg border border-border text-foreground transition-colors touch-manipulation"
-              >
-                <FiFilter className="w-4 h-4 sm:w-5 sm:h-5" />
-                <span className="text-sm sm:text-base">Filters</span>
-              </button>
-            </div>
-
             {/* Products Section */}
-            <div className="lg:col-span-3">
+            <div className="lg:col-span-3 space-y-4 sm:space-y-6">
+              {/* Mobile Filter & View Toggle */}
+              <div className="flex items-center justify-between gap-3">
+                <button
+                  onClick={() => setIsMobileFilterOpen(!isMobileFilterOpen)}
+                  className="lg:hidden flex items-center gap-2 px-4 py-2.5 bg-card hover:bg-card/80 rounded-xl border-2 border-border/50 text-foreground transition-all font-semibold shadow-sm hover:shadow-md"
+                >
+                  <SlidersHorizontal className="w-4 h-4" />
+                  <span>Filters</span>
+                  {getActiveFiltersCount > 0 && (
+                    <Badge className="ml-1 px-1.5 py-0.5 text-xs">
+                      {getActiveFiltersCount}
+                    </Badge>
+                  )}
+                </button>
+
+                {/* View Toggle */}
+                <div className="hidden sm:flex items-center gap-2 ml-auto">
+                  <button
+                    onClick={() => setViewMode('large-grid')}
+                    className={`p-2.5 rounded-lg transition-all ${
+                      viewMode === 'large-grid'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-card hover:bg-muted text-muted-foreground'
+                    }`}
+                    aria-label="Large grid view"
+                  >
+                    <Grid2x2 className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => setViewMode('grid')}
+                    className={`p-2.5 rounded-lg transition-all ${
+                      viewMode === 'grid'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-card hover:bg-muted text-muted-foreground'
+                    }`}
+                    aria-label="Grid view"
+                  >
+                    <Grid3x3 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Active Filters Chips */}
+              {getActiveFiltersCount > 0 && (
+                <div className="flex flex-wrap items-center gap-2 p-4 bg-muted/30 rounded-xl border border-border/50">
+                  <span className="text-sm font-semibold text-foreground mr-2">
+                    Active Filters:
+                  </span>
+                  {Object.entries(selectedFilters).map(([filterName, values]) =>
+                    values.map((value) => (
+                      <Badge
+                        key={`${filterName}-${value}`}
+                        variant="secondary"
+                        className="pl-3 pr-2 py-1.5 gap-1.5 text-sm font-medium bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
+                      >
+                        <span>{getFilterLabel(filterName, value)}</span>
+                        <button
+                          onClick={() => removeFilter(filterName, value)}
+                          className="hover:bg-primary/20 rounded-full p-0.5 transition-colors"
+                          aria-label={`Remove ${getFilterLabel(filterName, value)} filter`}
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </Badge>
+                    ))
+                  )}
+                  <button
+                    onClick={handleClearFilters}
+                    className="ml-auto text-sm font-semibold text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 transition-colors"
+                  >
+                    Clear All
+                  </button>
+                </div>
+              )}
+
               {/* Sort and Results Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
-                <div className="text-sm text-muted-foreground">
-                  Showing <span className="font-semibold text-foreground">{products.length}</span> of{' '}
-                  <span className="font-semibold text-foreground">{totalProducts}</span> products
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 p-4 bg-card/50 rounded-xl border border-border/50">
+                <div className="text-sm font-medium text-muted-foreground">
+                  Showing <span className="font-bold text-foreground">{products.length}</span> of{' '}
+                  <span className="font-bold text-foreground">{totalProducts}</span> products
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">Sort by:</span>
+                  <span className="text-sm font-medium text-muted-foreground whitespace-nowrap">Sort by:</span>
                   <Select value={sortBy} onValueChange={handleSortChange}>
-                    <SelectTrigger className="w-full sm:w-[180px] h-9 sm:h-10">
+                    <SelectTrigger className="w-full sm:w-[200px] h-10 border-2 font-medium">
                       <SelectValue placeholder="Sort by" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="featured">Featured</SelectItem>
-                      <SelectItem value="newest">Newest</SelectItem>
-                      <SelectItem value="price-low">Price: Low to High</SelectItem>
-                      <SelectItem value="price-high">Price: High to Low</SelectItem>
-                      <SelectItem value="rating">Highest Rated</SelectItem>
+                      <SelectItem value="featured">✨ Featured</SelectItem>
+                      <SelectItem value="newest">🆕 Newest First</SelectItem>
+                      <SelectItem value="price-low">💰 Price: Low to High</SelectItem>
+                      <SelectItem value="price-high">💎 Price: High to Low</SelectItem>
+                      <SelectItem value="rating">⭐ Highest Rated</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
 
+              {/* Mobile Filter Drawer */}
               {isMobileFilterOpen && (
-                <div className="mb-4 sm:mb-6 p-4 sm:p-6 bg-card rounded-lg border border-border">
+                <div className="lg:hidden mb-4 sm:mb-6 p-4 sm:p-6 bg-card/80 backdrop-blur-md rounded-2xl border-2 border-border/50 shadow-xl">
                   <FilterSidebar
                     filters={filters}
                     selectedFilters={selectedFilters}
@@ -306,24 +390,32 @@ const Products: React.FC = () => {
               )}
 
               {isLoading ? (
-                <div className="flex justify-center items-center py-12">
+                <div className="flex justify-center items-center py-16">
                   <Loader />
                 </div>
               ) : products.length === 0 ? (
-                <div className="text-center py-12 px-4">
-                  <p className="text-muted-foreground text-base sm:text-lg mb-4">
+                <div className="text-center py-16 px-4 bg-card/30 rounded-2xl border-2 border-dashed border-border">
+                  <div className="text-6xl mb-4">🔍</div>
+                  <p className="text-muted-foreground text-lg sm:text-xl mb-4 font-semibold">
                     No products found matching your criteria
+                  </p>
+                  <p className="text-muted-foreground text-sm mb-6">
+                    Try adjusting your filters or search query
                   </p>
                   <button
                     onClick={handleClearFilters}
-                    className="text-primary hover:text-primary/80 font-medium transition-colors"
+                    className="px-6 py-3 bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 transition-all font-semibold shadow-lg hover:shadow-xl"
                   >
-                    Clear filters
+                    Clear All Filters
                   </button>
                 </div>
               ) : (
                 <>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-8 sm:mb-12">
+                  <div className={`grid gap-4 sm:gap-5 lg:gap-6 mb-8 sm:mb-12 ${
+                    viewMode === 'large-grid'
+                      ? 'grid-cols-1 sm:grid-cols-2'
+                      : 'grid-cols-2 sm:grid-cols-2 lg:grid-cols-3'
+                  }`}>
                     {products.map((product) => (
                       <ProductCard
                         key={product.id}

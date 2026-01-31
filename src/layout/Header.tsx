@@ -68,13 +68,13 @@ const Header: React.FC = () => {
         {/* Logo */}
         <Link to={ROUTES.HOME} className="flex items-center gap-2 flex-shrink-0">
           <img
-            src="https://images.unsplash.com/photo-1494253109108-2e30c049369b?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8OHx8YnJhbmR8ZW58MHx8MHx8fDA%3D"
+            src="/src/assets/KFlavours.png"
             alt="Kaziranga Flavours Logo"
-            className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg object-cover flex-shrink-0"
+            className="w-10 h-8 sm:w-12 sm:h-10 rounded-lg object-cover flex-shrink-0"
           />
-          <div className="hidden sm:flex flex-col">
-            <span className="font-bold text-foreground text-lg">Kaziranga</span>
-            <span className="text-xs text-muted-foreground">Flavours</span>
+          <div className="hidden sm:flex flex-col leading-none">
+            <span className="font-bold text-lg leading-tight text-primary">Kaziranga</span>
+            <span className="text-xs leading-tight" style={{ color: 'rgb(var(--accent))' }}>Flavours</span>
           </div>
         </Link>
 
