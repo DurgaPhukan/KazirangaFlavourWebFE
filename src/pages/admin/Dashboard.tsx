@@ -1,156 +1,91 @@
-import { StatCard } from '@/components/admin';
-import { Button } from '@/components/common';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Users, Package, ShoppingCart, BarChart3, CheckCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, Clock, Store } from 'lucide-react';
+import { adminApi } from '@/api/dashboard';
+import { PageTitle, Pill } from '@/components/common/Dash';
+import RevenueChart from '@/components/common/RevenueChart';
+import { FALLBACK_IMAGE, formatINR } from '@/lib/format';
+import { LABEL, formatDateTime } from '@/lib/orders';
+import { cn } from '@/lib/utils';
+
+const Delta = ({ now, prev, label }: { now: number; prev: number; label: string }) => {
+  if (!prev && !now) return <p className="mt-1 text-xs text-muted-foreground">{label}: no activity</p>;
+  if (!prev) return <p className="mt-1 text-xs font-semibold text-success">New activity {label}</p>;
+  const pct = Math.round(((now - prev) / prev) * 100);
+  const up = pct >= 0;
+  return <p className={cn('mt-1 inline-flex items-center gap-0.5 text-xs font-semibold', up ? 'text-success' : 'text-destructive')}>{up ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}{Math.abs(pct)}% <span className="font-normal text-muted-foreground">{label}</span></p>;
+};
+
+const Card = ({ title, action, children, className }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) => (
+  <section className={cn('rounded-2xl border border-border bg-card p-5', className)}>
+    <div className="mb-4 flex items-center justify-between"><h2 className="font-display text-lg font-semibold">{title}</h2>{action}</div>{children}
+  </section>
+);
 
 export default function AdminDashboard() {
-  const stats = [
-    {
-      title: 'Total Revenue',
-      value: '₹12,45,000',
-      icon: '💰',
-      trend: { value: 15, direction: 'up' as const },
-      color: 'from-blue-500 to-blue-600',
-    },
-    {
-      title: 'Total Users',
-      value: '5,240',
-      icon: <Users />,
-      trend: { value: 8, direction: 'up' as const },
-      color: 'from-green-500 to-green-600',
-    },
-    {
-      title: 'Total Products',
-      value: '1,850',
-      icon: <Package />,
-      trend: { value: 12, direction: 'up' as const },
-      color: 'from-purple-500 to-purple-600',
-    },
-    {
-      title: 'Total Orders',
-      value: '8,420',
-      icon: <ShoppingCart />,
-      trend: { value: 5, direction: 'up' as const },
-      color: 'from-orange-500 to-orange-600',
-    },
-  ];
+  const { data: d, isLoading } = useQuery({ queryKey: ['admin', 'insights'], queryFn: adminApi.insights });
+  const { data: dash } = useQuery({ queryKey: ['admin', 'dash'], queryFn: adminApi.dashboard });
+  const s = dash?.stats;
+  if (isLoading || !d) return <><PageTitle title="Overview" /><div className="h-72 animate-pulse rounded-2xl bg-muted" /></>;
 
-  const recentActivities = [
-    { event: 'New vendor registered', time: '2 mins ago', type: 'vendor' },
-    { event: 'Order #12450 placed', time: '5 mins ago', type: 'order' },
-    { event: 'New product listed', time: '15 mins ago', type: 'product' },
-    { event: 'Customer complaint resolved', time: '1 hour ago', type: 'support' },
-    { event: 'Payment processed', time: '2 hours ago', type: 'payment' },
+  const statuses = Object.entries(d.statusCounts).filter(([k]) => k !== 'null' && LABEL[k]);
+  const maxStatus = Math.max(1, ...statuses.map(([, n]) => n));
+  const awaiting = d.statusCounts.pending ?? 0;
+
+  const kpis = [
+    { label: 'Revenue today', value: formatINR(d.today.revenue), delta: <Delta now={d.today.revenue} prev={d.yesterday.revenue} label="vs yesterday" /> },
+    { label: 'Orders today', value: d.today.orders, delta: <Delta now={d.today.orders} prev={d.yesterday.orders} label="vs yesterday" /> },
+    { label: 'Revenue · 7 days', value: formatINR(d.week.revenue), delta: <Delta now={d.week.revenue} prev={d.prevWeek.revenue} label="vs previous 7 days" /> },
+    { label: 'Customers', value: s?.totalCustomers ?? '–', delta: <p className="mt-1 text-xs text-muted-foreground">{s ? `${s.activeProducts} products · ${s.activeVendors} sellers` : ' '}</p> },
   ];
 
   return (
-    <div className="space-y-8 pb-10">
-      {/* Header Section with Gradient */}
-      <div className="bg-gradient-to-r from-blue-600 to-blue-700 dark:from-blue-800 dark:to-blue-900 rounded-2xl p-8 text-white shadow-lg">
-        <h1 className="text-4xl font-bold mb-2">Welcome back, Admin! 👋</h1>
-        <p className="text-blue-100 text-lg">
-          Here's your platform performance overview for the last 30 days
-        </p>
+    <>
+      <PageTitle title="Overview" sub="Live view of the marketplace — updates as orders come in" />
+
+      {(awaiting > 0 || d.pendingSellers > 0 || d.lowStock.length > 0) && (
+        <div className="mb-6 grid gap-3 sm:grid-cols-3">
+          {awaiting > 0 && <Link to="/admin/orders" className="flex items-center gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-4 transition hover:border-warning"><Clock className="h-5 w-5 text-warning" /><span className="text-sm"><b>{awaiting}</b> order{awaiting > 1 ? 's' : ''} awaiting confirmation</span></Link>}
+          {d.pendingSellers > 0 && <Link to="/admin/vendors" className="flex items-center gap-3 rounded-2xl border border-info/40 bg-info/10 p-4 transition hover:border-info"><Store className="h-5 w-5 text-info" /><span className="text-sm"><b>{d.pendingSellers}</b> seller application{d.pendingSellers > 1 ? 's' : ''} to review</span></Link>}
+          {d.lowStock.length > 0 && <Link to="/admin/products" className="flex items-center gap-3 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 transition hover:border-destructive"><AlertTriangle className="h-5 w-5 text-destructive" /><span className="text-sm"><b>{d.lowStock.length}</b> product{d.lowStock.length > 1 ? 's' : ''} low on stock</span></Link>}
+        </div>)}
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {kpis.map((k) => <div key={k.label} className="rounded-2xl border border-border bg-card p-5"><p className="text-sm text-muted-foreground">{k.label}</p><p className="mt-2 font-display text-3xl font-semibold">{k.value}</p>{k.delta}</div>)}
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {stats.map((stat, idx) => (
-          <StatCard
-            key={idx}
-            title={stat.title}
-            value={stat.value}
-            icon={stat.icon}
-            trend={stat.trend}
-            color={stat.color}
-          />
-        ))}
-      </div>
-
-      {/* Quick Actions using shadcn Card */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="hover:shadow-lg transition-all hover:scale-105 border-l-4 border-l-blue-500">
-          <CardContent className="pt-6 text-center">
-            <div className="text-4xl mb-4 bg-blue-500 w-16 h-16 rounded-full flex items-center justify-center mx-auto">
-              <BarChart3 className="w-8 h-8 text-white" />
-            </div>
-            <h3 className="font-semibold text-lg mb-2">
-              Manage Products
-            </h3>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-              Review and moderate all products
-            </p>
-            <Button className="w-full bg-blue-600 hover:bg-blue-700" size="sm">
-              Go to Products
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card className="hover:shadow-lg transition-all hover:scale-105 border-l-4 border-l-green-500">
-          <CardContent className="pt-6 text-center">
-            <div className="text-4xl mb-4 bg-green-500 w-16 h-16 rounded-full flex items-center justify-center mx-auto">
-              <Users className="w-8 h-8 text-white" />
-            </div>
-            <h3 className="font-semibold text-lg mb-2">
-              Manage Users
-            </h3>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-              Monitor users and vendors
-            </p>
-            <Button className="w-full bg-green-600 hover:bg-green-700" size="sm">
-              Go to Users
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card className="hover:shadow-lg transition-all hover:scale-105 border-l-4 border-l-purple-500">
-          <CardContent className="pt-6 text-center">
-            <div className="text-4xl mb-4 bg-purple-500 w-16 h-16 rounded-full flex items-center justify-center mx-auto">
-              <CheckCircle className="w-8 h-8 text-white" />
-            </div>
-            <h3 className="font-semibold text-lg mb-2">
-              Verify Vendors
-            </h3>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-              Review vendor applications
-            </p>
-            <Button className="w-full bg-purple-600 hover:bg-purple-700" size="sm">
-              Go to Verification
-            </Button>
-          </CardContent>
+      <div className="mt-6 grid gap-6 xl:grid-cols-[1.6fr_1fr]">
+        <Card title="Revenue · last 14 days" action={<span className="text-xs text-muted-foreground">excludes cancelled & returned</span>}><RevenueChart data={d.series} /></Card>
+        <Card title="Orders by status">
+          <ul className="space-y-3">
+            {statuses.map(([k, n]) => (
+              <li key={k}><div className="mb-1 flex justify-between text-sm"><span>{LABEL[k]}</span><b>{n}</b></div><div className="h-2 rounded-full bg-muted"><div className="h-2 rounded-full bg-primary" style={{ width: `${(n / maxStatus) * 100}%` }} /></div></li>))}
+          </ul>
         </Card>
       </div>
 
-      {/* Recent Activities using shadcn Card */}
-      <Card className="border-0 shadow-lg">
-        <CardHeader className="border-b pb-4">
-          <CardTitle className="text-2xl flex items-center gap-3">
-            <div className="w-1 h-8 bg-gradient-to-b from-blue-600 to-blue-400 rounded" />
-            Recent Activities
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="pt-6">
-          <div className="space-y-4">
-            {recentActivities.map((activity, idx) => (
-              <div key={idx} className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors border-l-4 border-transparent hover:border-blue-500">
-                <div className="flex items-center gap-4 flex-1">
-                  <div className={`w-3 h-3 rounded-full ${
-                    activity.type === 'vendor' ? 'bg-blue-500' :
-                    activity.type === 'order' ? 'bg-orange-500' :
-                    activity.type === 'product' ? 'bg-green-500' :
-                    activity.type === 'support' ? 'bg-yellow-500' :
-                    'bg-purple-500'
-                  }`} />
-                  <p className="text-gray-700 dark:text-gray-200 font-medium">{activity.event}</p>
-                </div>
-                <span className="text-xs text-gray-500 dark:text-gray-400 font-semibold bg-gray-200 dark:bg-gray-700 px-3 py-1 rounded-full">
-                  {activity.time}
-                </span>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+        <Card title="Recent orders" action={<Link to="/admin/orders" className="text-xs font-semibold text-primary hover:underline">View all</Link>} className="lg:col-span-1">
+          <ul className="divide-y divide-border">
+            {d.recentOrders.map((o) => (
+              <li key={o._id} className="flex items-center justify-between gap-2 py-2.5 text-sm"><div className="min-w-0"><p className="font-semibold">{o.orderId}</p><p className="truncate text-xs text-muted-foreground">{o.customerId?.firstName} {o.customerId?.lastName} · {formatDateTime(o.createdAt)}</p></div><div className="text-right"><p className="font-semibold">{formatINR(o.finalPrice)}</p><Pill>{o.status}</Pill></div></li>))}
+          </ul>
+        </Card>
+        <Card title="Best sellers">
+          <ul className="space-y-3">
+            {d.topProducts.length === 0 && <p className="text-sm text-muted-foreground">No sales yet.</p>}
+            {d.topProducts.map((p, i) => (
+              <li key={p._id} className="flex items-center gap-3 text-sm"><span className="w-4 text-muted-foreground">{i + 1}</span><img src={p.image || FALLBACK_IMAGE} alt="" className="h-10 w-10 rounded-lg object-cover" /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.name}</span><span className="text-xs text-muted-foreground">{formatINR(p.revenue)} revenue</span></span><b>{p.units} sold</b></li>))}
+          </ul>
+        </Card>
+        <Card title="Low stock" action={<Link to="/admin/products" className="text-xs font-semibold text-primary hover:underline">Manage</Link>}>
+          <ul className="space-y-3">
+            {d.lowStock.length === 0 && <p className="text-sm text-muted-foreground">All products are well stocked 👍</p>}
+            {d.lowStock.map((p) => (
+              <li key={p._id} className="flex items-center gap-3 text-sm"><img src={p.images?.[0] || FALLBACK_IMAGE} alt="" className="h-10 w-10 rounded-lg object-cover" /><span className="min-w-0 flex-1 truncate font-medium">{p.name}</span><span className={cn('rounded-full px-2.5 py-1 text-xs font-bold', p.stock === 0 ? 'bg-destructive/15 text-destructive' : 'bg-warning/15 text-warning')}>{p.stock === 0 ? 'Sold out' : `${p.stock} left`}</span></li>))}
+          </ul>
+        </Card>
+      </div>
+    </>
   );
 }

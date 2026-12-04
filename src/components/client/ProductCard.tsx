@@ -1,129 +1,62 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Heart, ShoppingCart } from 'lucide-react';
-import type { Product } from '@/types';
+import { Link } from 'react-router-dom';
+import { Heart, ShoppingBag, Star } from 'lucide-react';
+import toast from 'react-hot-toast';
+import type { ApiProduct } from '@/types/api';
+import { formatINR, formatWeight, FALLBACK_IMAGE } from '@/lib/format';
+import { useCart } from '@/hooks';
+import { addToCart } from '@/store/slices/cartSlice';
+import { useWishlist } from '@/hooks/useWishlist';
+import { cn } from '@/lib/utils';
 
-interface ProductCardProps {
-  product: Product;
-  onAddToCart?: (product: Product) => void;
-  onAddToWishlist?: (product: Product) => void;
-  isWishlisted?: boolean;
-  className?: string;
-}
+export const toCartLine = (p: ApiProduct, quantity = 1) => ({
+  productId: p._id, name: p.name, image: p.images?.[0] || FALLBACK_IMAGE, price: p.discountPrice || p.price,
+  originalPrice: p.price, quantity, stock: p.stock, unit: p.weight ? formatWeight(p.weight, p.unit) : undefined,
+});
 
-const ProductCard: React.FC<ProductCardProps> = ({
-  product,
-  onAddToCart,
-  onAddToWishlist,
-  isWishlisted = false,
-  className = '',
-}) => {
-  const [isHovered, setIsHovered] = useState(false);
-  const navigate = useNavigate();
-  const discount = product.discountPercent || 0;
-
-  const handleCardClick = () => {
-    navigate(`/product/${product.id}`);
-  };
-
-  const handleWishlistClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    onAddToWishlist?.(product);
-  };
-
-  const handleAddToCartClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    onAddToCart?.(product);
-  };
+export default function ProductCard({ product }: { product: ApiProduct }) {
+  const { dispatch } = useCart();
+  const { isWishlisted, toggle } = useWishlist();
+  const liked = isWishlisted(product._id);
+  const sale = product.discountPrice && product.discountPrice < product.price;
+  const pct = sale ? Math.round(((product.price - product.discountPrice!) / product.price) * 100) : 0;
+  const out = product.stock <= 0;
 
   return (
-    <Card 
-      className={`overflow-hidden transition-all duration-300 hover:shadow-xl group cursor-pointer border-border bg-card ${className}`}
-      onClick={handleCardClick}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      {/* Image Container */}
-      <div className="relative overflow-hidden bg-muted aspect-square">
-        <img
-          src={product.image}
-          alt={product.name}
-          className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-110"
-        />
-
-        {/* Badges */}
-        <div className="absolute top-3 left-3 flex gap-2 flex-wrap">
-          {discount > 0 && (
-            <Badge variant="destructive" className="text-xs">
-              -{discount}%
-            </Badge>
-          )}
-          {product.isFeatured && (
-            <Badge variant="default" className="text-xs">
-              Featured
-            </Badge>
-          )}
+    <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/10">
+      <Link to={`/products/${product._id}`} className="relative block aspect-square overflow-hidden bg-muted">
+        <img src={product.images?.[0] || FALLBACK_IMAGE} alt={product.name} loading="lazy"
+          onError={(e) => { (e.target as HTMLImageElement).src = FALLBACK_IMAGE; }}
+          className={cn('h-full w-full object-cover transition-transform duration-700 group-hover:scale-105', out && 'opacity-60 grayscale')} />
+        <div className="absolute left-3 top-3 flex flex-col gap-1.5">
+          {sale && <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-accent-foreground">{pct}% OFF</span>}
+          {out && <span className="rounded-full bg-foreground px-2.5 py-1 text-xs font-bold text-background">Sold out</span>}
+          {!out && product.isFeatured && !sale && <span className="rounded-full bg-gold px-2.5 py-1 text-xs font-bold text-brand">Bestseller</span>}
         </div>
-
-        {/* Wishlist Button */}
-        <button
-          onClick={handleWishlistClick}
-          className="absolute top-3 right-3 p-2 rounded-full bg-white shadow-md hover:bg-gray-100 transition"
-        >
-          <Heart
-            className={`h-5 w-5 transition-colors ${
-              isWishlisted ? 'fill-red-500 text-red-500' : 'text-gray-500'
-            }`}
-          />
-        </button>
-
-        {/* Add to Cart Button (visible on hover) */}
-        <div className={`absolute inset-0 bg-black/20 flex items-end justify-center pb-4 transition-opacity duration-300 ${
-          isHovered ? 'opacity-100' : 'opacity-0 pointer-events-none'
-        }`}>
-          <button
-            onClick={handleAddToCartClick}
-            className="bg-primary text-primary-foreground px-6 py-2.5 rounded-lg hover:bg-primary/90 transition-all transform translate-y-0 hover:translate-y-[-2px] flex items-center gap-2 shadow-lg"
-          >
-            <ShoppingCart className="h-4 w-4" />
-            Add to Cart
+      </Link>
+      <button onClick={() => toggle(product._id)} aria-label={liked ? 'Remove from wishlist' : 'Add to wishlist'}
+        className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-card/90 shadow backdrop-blur transition hover:scale-110">
+        <Heart className={cn('h-4 w-4', liked ? 'fill-accent text-accent' : 'text-foreground')} />
+      </button>
+      <div className="flex flex-1 flex-col gap-2 p-4">
+        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+          <Star className="h-3.5 w-3.5 fill-gold text-gold" />
+          <span className="font-semibold text-foreground">{product.rating ? product.rating.toFixed(1) : 'New'}</span>
+          {product.reviewCount > 0 && <span>({product.reviewCount})</span>}
+          {product.weight && <span className="ml-auto">{formatWeight(product.weight, product.unit)}</span>}
+        </div>
+        <Link to={`/products/${product._id}`} className="line-clamp-2 font-display text-[17px] font-semibold leading-snug hover:text-primary">{product.name}</Link>
+        <div className="mt-auto flex items-end justify-between pt-2">
+          <div>
+            <span className="text-lg font-bold">{formatINR(product.discountPrice || product.price)}</span>
+            {sale && <span className="ml-2 text-sm text-muted-foreground line-through">{formatINR(product.price)}</span>}
+          </div>
+          <button disabled={out} aria-label="Add to cart"
+            onClick={() => { dispatch(addToCart(toCartLine(product))); toast.success('Added to cart'); }}
+            className="grid h-10 w-10 place-items-center rounded-full bg-primary text-primary-foreground transition hover:scale-105 hover:bg-primary/90 disabled:opacity-40">
+            <ShoppingBag className="h-4 w-4" />
           </button>
         </div>
       </div>
-
-      {/* Content */}
-      <div className="p-4 space-y-3">
-        <h3 className="font-semibold text-sm text-foreground line-clamp-2 min-h-[40px] group-hover:text-primary transition-colors">
-          {product.name}
-        </h3>
-        <p className="text-xs text-muted-foreground line-clamp-2">{product.description}</p>
-
-        {/* Price */}
-        <div className="flex items-center gap-2">
-          <span className="text-xl font-bold text-foreground">
-            ₹{product.price.toFixed(2)}
-          </span>
-          {discount > 0 && (
-            <span className="text-sm text-muted-foreground line-through">
-              ₹{((product.price * 100) / (100 - discount)).toFixed(2)}
-            </span>
-          )}
-        </div>
-
-        {/* Rating */}
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <div className="flex text-yellow-400">
-            {[...Array(5)].map((_, i) => (
-              <span key={i}>{i < Math.floor(product.rating || 0) ? '★' : '☆'}</span>
-            ))}
-          </div>
-          <span>({product.reviews || 0})</span>
-        </div>
-      </div>
-    </Card>
+    </article>
   );
-};
-
-export default ProductCard;
+}

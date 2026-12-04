@@ -1,14 +1,20 @@
 import { Provider } from 'react-redux';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import Layout from './layout/Layout';
+import ProtectedRoute from './components/common/ProtectedRoute';
+import LiveUpdates from './components/common/LiveUpdates';
+import OrderSuccess from './pages/client/OrderSuccess';
+import OrderDetail from './pages/client/OrderDetail';
 import { Toaster } from 'react-hot-toast';
 import { store } from './store';
 import { ThemeProvider } from './components/common';
-import './App.css';
 
 // Auth Pages
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 import ForgotPassword from './pages/auth/ForgotPassword';
+import ResetPassword from './pages/auth/ResetPassword';
 
 // Client Pages
 import ClientHome from './pages/client/Home';
@@ -27,90 +33,92 @@ import VendorDashboard from './pages/vendor/Dashboard';
 import VendorProducts from './pages/vendor/Products';
 import AddProduct from './pages/vendor/AddProduct';
 import VendorOrders from './pages/vendor/Orders';
-import VendorAnalytics from './pages/vendor/Analytics';
-import VendorInventory from './pages/vendor/Inventory';
-import VendorSettings from './pages/vendor/Settings';
-import EarningsReport from './pages/vendor/EarningsReport';
 
 // Admin Pages
 import AdminDashboard from './pages/admin/Dashboard';
 import AdminUsers from './pages/admin/Users';
 import AdminProducts from './pages/admin/Products';
 import AdminOrders from './pages/admin/Orders';
-import AdminAnalytics from './pages/admin/Analytics';
+import Notifications from './pages/Notifications';
 import AdminVendors from './pages/admin/Vendors';
-import VendorVerification from './pages/admin/VendorVerification';
-import AdminSettings from './pages/admin/Settings';
 import CategoryManagement from './pages/admin/CategoryManagement';
+import DashboardLayout from './layout/DashboardLayout';
+
+const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: 1, refetchOnWindowFocus: false } } });
+
+const router = createBrowserRouter([
+  { path: '/login', element: <Login /> },
+  { path: '/register', element: <Register /> },
+  { path: '/forgot-password', element: <ForgotPassword /> },
+  { path: '/reset-password', element: <ResetPassword /> },
+  {
+    element: <Layout />,
+    children: [
+      { path: '/', element: <ClientHome /> },
+      { path: '/products', element: <ClientProducts /> },
+      { path: '/products/:productId', element: <ProductDetail /> },
+      { path: '/product/:id', element: <ProductDetail /> },
+      { path: '/cart', element: <Cart /> },
+      { path: '/about', element: <About /> },
+      { path: '/contact', element: <Contact /> },
+      {
+        element: <ProtectedRoute />,
+        children: [
+          { path: '/checkout', element: <Checkout /> },
+          { path: '/order-success/:id', element: <OrderSuccess /> },
+          { path: '/orders', element: <Orders /> },
+          { path: '/orders/:id', element: <OrderDetail /> },
+          { path: '/wishlist', element: <Wishlist /> },
+          { path: '/notifications', element: <Notifications /> },
+          { path: '/profile', element: <Profile /> },
+        ],
+      },
+      { path: '*', element: (
+        <div className="mx-auto max-w-md py-32 text-center"><p className="font-display text-8xl font-semibold text-primary">404</p><p className="mt-3 text-muted-foreground">This page has wandered off into the tea gardens.</p><a href="/" className="mt-8 inline-flex h-11 items-center rounded-lg bg-primary px-6 font-semibold text-primary-foreground">Back home</a></div>
+      ) },
+    ],
+  },
+  {
+    element: <ProtectedRoute roles={['vendor']} />,
+    children: [{
+      element: <DashboardLayout kind="vendor" />,
+      children: [
+        { path: '/vendor', element: <VendorDashboard /> },
+        { path: '/vendor/dashboard', element: <Navigate to="/vendor" replace /> },
+        { path: '/vendor/products', element: <VendorProducts /> },
+        { path: '/vendor/add-product', element: <AddProduct /> },
+        { path: '/vendor/orders', element: <VendorOrders /> },
+        { path: '/vendor/notifications', element: <Notifications embedded /> },
+      ],
+    }],
+  },
+  {
+    element: <ProtectedRoute roles={['admin']} />,
+    children: [{
+      element: <DashboardLayout kind="admin" />,
+      children: [
+        { path: '/admin', element: <AdminDashboard /> },
+        { path: '/admin/dashboard', element: <Navigate to="/admin" replace /> },
+        { path: '/admin/orders', element: <AdminOrders /> },
+        { path: '/admin/notifications', element: <Notifications embedded /> },
+        { path: '/admin/products', element: <AdminProducts /> },
+        { path: '/admin/categories', element: <CategoryManagement /> },
+        { path: '/admin/vendors', element: <AdminVendors /> },
+        { path: '/admin/users', element: <AdminUsers /> },
+      ],
+    }],
+  },
+]);
 
 function App() {
   return (
     <Provider store={store}>
       <ThemeProvider>
-        <Router>
-          <Toaster position="top-right" />
-          <Routes>
-            {/* Auth Routes */}
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-
-            {/* Client Routes */}
-            <Route path="/" element={<ClientHome />} />
-            <Route path="/products" element={<ClientProducts />} />
-            <Route path="/product/:id" element={<ProductDetail />} />
-            <Route path="/products/:productId" element={<ProductDetail />} />
-            <Route path="/cart" element={<Cart />} />
-            <Route path="/checkout" element={<Checkout />} />
-            <Route path="/orders" element={<Orders />} />
-            <Route path="/wishlist" element={<Wishlist />} />
-            <Route path="/profile" element={<Profile />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/contact" element={<Contact />} />
-
-            {/* Vendor Routes */}
-            <Route path="/vendor" element={<VendorDashboard />} />
-            <Route path="/vendor/dashboard" element={<VendorDashboard />} />
-            <Route path="/vendor/products" element={<VendorProducts />} />
-            <Route path="/vendor/add-product" element={<AddProduct />} />
-            <Route path="/vendor/orders" element={<VendorOrders />} />
-            <Route path="/vendor/analytics" element={<VendorAnalytics />} />
-            <Route path="/vendor/inventory" element={<VendorInventory />} />
-            <Route path="/vendor/settings" element={<VendorSettings />} />
-            <Route path="/vendor/earnings" element={<EarningsReport />} />
-
-            {/* Admin Routes */}
-            <Route path="/admin" element={<AdminDashboard />} />
-            <Route path="/admin/dashboard" element={<AdminDashboard />} />
-            <Route path="/admin/users" element={<AdminUsers />} />
-            <Route path="/admin/products" element={<AdminProducts />} />
-            <Route path="/admin/orders" element={<AdminOrders />} />
-            <Route path="/admin/analytics" element={<AdminAnalytics />} />
-            <Route path="/admin/vendors" element={<AdminVendors />} />
-            <Route path="/admin/vendor-verification" element={<VendorVerification />} />
-            <Route path="/admin/settings" element={<AdminSettings />} />
-            <Route path="/admin/categories" element={<CategoryManagement />} />
-
-            {/* 404 Fallback */}
-            <Route
-              path="*"
-              element={
-                <div className="flex flex-col items-center justify-center min-h-screen bg-light-bg dark:bg-dark-bg">
-                  <h1 className="text-6xl font-bold text-light-text dark:text-dark-text mb-4">404</h1>
-                  <p className="text-xl text-light-text-secondary dark:text-dark-text-secondary mb-8">
-                    Page not found
-                  </p>
-                  <a
-                    href="/"
-                    className="px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors font-medium"
-                  >
-                    Go Home
-                  </a>
-                </div>
-              }
-            />
-          </Routes>
-        </Router>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+          <LiveUpdates />
+          <Toaster position="top-center" toastOptions={{ style: { borderRadius: '12px', background: 'rgb(var(--card))', color: 'rgb(var(--foreground))', border: '1px solid rgb(var(--border))' } }} />
+        </QueryClientProvider>
       </ThemeProvider>
     </Provider>
   );

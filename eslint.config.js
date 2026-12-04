@@ -19,5 +19,11 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: globals.browser,
     },
+    rules: {
+      // shadcn/ui and hook modules intentionally co-export helpers
+      'react-refresh/only-export-components': 'off',
+      // legacy dashboard code still uses loose typing; tracked for cleanup
+      '@typescript-eslint/no-explicit-any': 'warn',
+    },
   },
 ])

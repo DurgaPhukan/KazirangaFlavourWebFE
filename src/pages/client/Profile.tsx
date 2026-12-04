@@ -1,399 +1,107 @@
 import { useState } from 'react';
-import { User, MapPin, LogOut, ChevronRight, Edit, Camera } from 'lucide-react';
-import Header from '@/layout/Header';
-import Footer from '@/layout/Footer';
-import { dummyUser } from '@/constants/dummyData';
-import { Button, Input } from '@/components/common';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { MapPin, Trash2 } from 'lucide-react';
+import { userApi } from '@/api/services';
+import { useAuth } from '@/hooks';
+import { setUser } from '@/store/slices/authSlice';
+import { Container } from '@/components/common/Section';
+import { getErrorMessage } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import type { ApiAddress } from '@/types/api';
+import { authField } from '../auth/Login';
 
-interface UserProfile {
-  name: string;
-  email: string;
-  phone: string;
-  avatar?: string;
+type Tab = 'details' | 'addresses' | 'security';
+const blank = { name: '', phoneNumber: '', addressLine1: '', addressLine2: '', city: '', state: 'Assam', postalCode: '' };
+
+function Details() {
+  const { user, dispatch } = useAuth();
+  const [f, setF] = useState({ firstName: user?.firstName || '', lastName: user?.lastName || '', phoneNumber: user?.phoneNumber || '' });
+  const save = useMutation({
+    mutationFn: () => userApi.updateProfile(f),
+    onSuccess: (u) => { dispatch(setUser({ ...(user as object), ...u } as never)); toast.success('Profile updated'); },
+    onError: (e) => toast.error(getErrorMessage(e)),
+  });
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }} className="space-y-4">
+      <div className="grid grid-cols-2 gap-4"><input required value={f.firstName} onChange={(e) => setF({ ...f, firstName: e.target.value })} className={authField} placeholder="First name" /><input required value={f.lastName} onChange={(e) => setF({ ...f, lastName: e.target.value })} className={authField} placeholder="Last name" /></div>
+      <input disabled value={user?.email} className={`${authField} opacity-60`} />
+      <input value={f.phoneNumber} onChange={(e) => setF({ ...f, phoneNumber: e.target.value })} className={authField} placeholder="Phone" maxLength={10} />
+      <button disabled={save.isPending} className="h-12 rounded-lg bg-primary px-8 font-semibold text-primary-foreground disabled:opacity-60">{save.isPending ? 'Saving…' : 'Save changes'}</button>
+    </form>
+  );
 }
 
-interface Address {
-  id: string;
-  name: string;
-  phone?: string;
-  street: string;
-  city: string;
-  state: string;
-  pincode?: string;
-  postalCode?: string;
-  isDefault: boolean;
+function Addresses() {
+  const qc = useQueryClient();
+  const { data, isLoading } = useQuery({ queryKey: ['addresses'], queryFn: userApi.addresses });
+  const [f, setF] = useState(blank);
+  const [open, setOpen] = useState(false);
+  const refresh = () => qc.invalidateQueries({ queryKey: ['addresses'] });
+  const add = useMutation({
+    mutationFn: () => userApi.addAddress({ ...f, country: 'India', type: 'home', isDefault: !data?.length } as ApiAddress),
+    onSuccess: () => { toast.success('Address saved'); setF(blank); setOpen(false); refresh(); },
+    onError: (e) => toast.error(getErrorMessage(e, 'Check the address details')),
+  });
+  const del = useMutation({ mutationFn: userApi.deleteAddress, onSuccess: () => { toast.success('Address removed'); refresh(); }, onError: (e) => toast.error(getErrorMessage(e)) });
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+  return (
+    <div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {isLoading ? <div className="h-24 animate-pulse rounded-xl bg-muted" /> : data?.map((a) => (
+          <div key={a.id} className="flex gap-3 rounded-xl border border-border p-4 text-sm">
+            <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+            <div className="flex-1"><p className="font-semibold">{a.name}{a.isDefault && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold uppercase">Default</span>}</p><p className="text-muted-foreground">{a.addressLine1}{a.addressLine2 ? `, ${a.addressLine2}` : ''}, {a.city}, {a.state} {a.postalCode}<br />{a.phoneNumber}</p></div>
+            <button onClick={() => del.mutate(a.id!)} aria-label="Delete address" className="text-muted-foreground hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
+          </div>))}
+        {!isLoading && !data?.length && <p className="text-sm text-muted-foreground">No saved addresses yet.</p>}
+      </div>
+      {open ? (
+        <form onSubmit={(e) => { e.preventDefault(); add.mutate(); }} className="mt-6 grid gap-3 rounded-xl bg-muted/60 p-4 sm:grid-cols-2">
+          <input required placeholder="Full name" className={authField} value={f.name} onChange={set('name')} />
+          <input required placeholder="Phone (10 digits)" maxLength={10} className={authField} value={f.phoneNumber} onChange={set('phoneNumber')} />
+          <input required placeholder="Address line 1" className={cn(authField, 'sm:col-span-2')} value={f.addressLine1} onChange={set('addressLine1')} />
+          <input placeholder="Address line 2 (optional)" className={cn(authField, 'sm:col-span-2')} value={f.addressLine2} onChange={set('addressLine2')} />
+          <input required placeholder="City" className={authField} value={f.city} onChange={set('city')} />
+          <input required placeholder="PIN code" maxLength={6} className={authField} value={f.postalCode} onChange={set('postalCode')} />
+          <input required placeholder="State" className={cn(authField, 'sm:col-span-2')} value={f.state} onChange={set('state')} />
+          <div className="flex gap-2 sm:col-span-2"><button disabled={add.isPending} className="h-11 rounded-lg bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-60">Save address</button><button type="button" onClick={() => setOpen(false)} className="h-11 px-4 text-sm">Cancel</button></div>
+        </form>) : <button onClick={() => setOpen(true)} className="mt-6 h-11 rounded-lg border border-border px-5 text-sm font-semibold hover:bg-muted">+ Add new address</button>}
+    </div>
+  );
+}
+
+function Security() {
+  const [f, setF] = useState({ currentPassword: '', newPassword: '', confirm: '' });
+  const save = useMutation({
+    mutationFn: () => userApi.changePassword({ currentPassword: f.currentPassword, newPassword: f.newPassword }),
+    onSuccess: () => { toast.success('Password changed'); setF({ currentPassword: '', newPassword: '', confirm: '' }); },
+    onError: (e) => toast.error(getErrorMessage(e, 'Could not change password')),
+  });
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (f.newPassword.length < 8) return toast.error('New password must be at least 8 characters');
+    if (f.newPassword !== f.confirm) return toast.error("Passwords don't match");
+    save.mutate();
+  };
+  return (
+    <form onSubmit={submit} className="max-w-md space-y-4">
+      <input type="password" required autoComplete="current-password" placeholder="Current password" className={authField} value={f.currentPassword} onChange={(e) => setF({ ...f, currentPassword: e.target.value })} />
+      <input type="password" required autoComplete="new-password" placeholder="New password (min 8 characters)" className={authField} value={f.newPassword} onChange={(e) => setF({ ...f, newPassword: e.target.value })} />
+      <input type="password" required autoComplete="new-password" placeholder="Confirm new password" className={authField} value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} />
+      <button disabled={save.isPending} className="h-12 rounded-lg bg-primary px-8 font-semibold text-primary-foreground disabled:opacity-60">Update password</button>
+    </form>
+  );
 }
 
 export default function Profile() {
-  const [activeTab, setActiveTab] = useState<'profile' | 'addresses' | 'settings'>('profile');
-  const [isEditingProfile, setIsEditingProfile] = useState(false);
-  const [profile, setProfile] = useState<UserProfile>({
-    name: dummyUser.name || `${dummyUser.firstName} ${dummyUser.lastName}`,
-    email: dummyUser.email,
-    phone: dummyUser.phoneNumber,
-    avatar: dummyUser.avatar || 'https://via.placeholder.com/128',
-  });
-
-  const [addresses] = useState<Address[]>([
-    {
-      id: '1',
-      name: 'Home',
-      phone: '+91 9876543210',
-      street: '123 Main Street, Apartment 4B',
-      city: 'Guwahati',
-      state: 'Assam',
-      pincode: '781001',
-      isDefault: true,
-    },
-    {
-      id: '2',
-      name: 'Office',
-      phone: '+91 9876543210',
-      street: '456 Park Avenue, Suite 200',
-      city: 'Bangalore',
-      state: 'Karnataka',
-      pincode: '560001',
-      isDefault: false,
-    },
-  ]);
-
-  const stats = [
-    { label: 'Total Orders', value: '12', icon: '📦' },
-    { label: 'Wishlist Items', value: '8', icon: '❤️' },
-    { label: 'Loyalty Points', value: '2,450', icon: '⭐' },
-  ];
-
-  const handleProfileChange = (field: keyof UserProfile, value: string) => {
-    setProfile(prev => ({ ...prev, [field]: value }));
-  };
-
-  const handleSaveProfile = () => {
-    setIsEditingProfile(false);
-    // API call would go here
-    console.log('Saving profile:', profile);
-  };
-
+  const [tab, setTab] = useState<Tab>('details');
+  const tabs: [Tab, string][] = [['details', 'Personal details'], ['addresses', 'Addresses'], ['security', 'Password']];
   return (
-    <div className="min-h-screen bg-light-bg dark:bg-dark-bg">
-      <Header />
-
-      <main className="max-w-6xl mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Sidebar */}
-          <div className="lg:col-span-1">
-            {/* Profile Card */}
-            <div className="bg-light-surface dark:bg-dark-surface rounded-lg p-6 text-center mb-6">
-              <div className="relative w-24 h-24 mx-auto mb-4">
-                <img
-                  src={profile.avatar}
-                  alt={profile.name}
-                  className="w-full h-full rounded-full object-cover"
-                />
-                <button className="absolute bottom-0 right-0 bg-primary text-white p-2 rounded-full hover:bg-primary-dark transition-colors">
-                  <Camera size={16} />
-                </button>
-              </div>
-              <h2 className="text-xl font-bold text-light-text dark:text-dark-text">{profile.name}</h2>
-              <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary mt-1">
-                {profile.email}
-              </p>
-              <p className="text-xs text-light-text-secondary dark:text-dark-text-secondary mt-2">
-                Member since January 2024
-              </p>
-            </div>
-
-            {/* Stats */}
-            <div className="space-y-3 mb-6">
-              {stats.map((stat, idx) => (
-                <div
-                  key={idx}
-                  className="bg-light-surface dark:bg-dark-surface rounded-lg p-4 flex items-center gap-4"
-                >
-                  <span className="text-2xl">{stat.icon}</span>
-                  <div>
-                    <p className="text-xs text-light-text-secondary dark:text-dark-text-secondary">
-                      {stat.label}
-                    </p>
-                    <p className="font-bold text-light-text dark:text-dark-text text-lg">
-                      {stat.value}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Navigation */}
-            <div className="space-y-2">
-              {[
-                { id: 'profile', label: 'Profile Information', icon: User },
-                { id: 'addresses', label: 'Addresses', icon: MapPin },
-                { id: 'settings', label: 'Settings', icon: '⚙️' },
-              ].map(item => (
-                <button
-                  key={item.id}
-                  onClick={() => setActiveTab(item.id as typeof activeTab)}
-                  className={`w-full flex items-center justify-between px-4 py-3 rounded-lg font-medium transition-colors ${
-                    activeTab === item.id
-                      ? 'bg-primary text-white'
-                      : 'bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text hover:bg-light-surface-hover dark:hover:bg-dark-surface-hover'
-                  }`}
-                >
-                  <span className="flex items-center gap-2">
-                    {typeof item.icon === 'string' ? (
-                      <span>{item.icon}</span>
-                    ) : (
-                      <item.icon size={18} />
-                    )}
-                    {item.label}
-                  </span>
-                  <ChevronRight size={18} />
-                </button>
-              ))}
-            </div>
-
-            {/* Logout */}
-            <Button variant="secondary" className="w-full mt-6">
-              <LogOut size={18} />
-              Logout
-            </Button>
-          </div>
-
-          {/* Main Content */}
-          <div className="lg:col-span-2">
-            {/* Profile Tab */}
-            {activeTab === 'profile' && (
-              <div className="bg-light-surface dark:bg-dark-surface rounded-lg p-8">
-                <div className="flex items-center justify-between mb-8">
-                  <h2 className="text-2xl font-bold text-light-text dark:text-dark-text">
-                    Profile Information
-                  </h2>
-                  {!isEditingProfile && (
-                    <Button
-                      variant="secondary"
-                      onClick={() => setIsEditingProfile(true)}
-                    >
-                      <Edit size={18} />
-                      Edit Profile
-                    </Button>
-                  )}
-                </div>
-
-                {isEditingProfile ? (
-                  <div className="space-y-6">
-                    <Input
-                      label="Full Name"
-                      value={profile.name}
-                      onChange={(e) => handleProfileChange('name', e.target.value)}
-                    />
-                    <Input
-                      label="Email Address"
-                      type="email"
-                      value={profile.email}
-                      onChange={(e) => handleProfileChange('email', e.target.value)}
-                    />
-                    <Input
-                      label="Phone Number"
-                      value={profile.phone}
-                      onChange={(e) => handleProfileChange('phone', e.target.value)}
-                    />
-
-                    <div className="space-y-3 pt-6 border-t border-light-border dark:border-dark-border">
-                      <h3 className="font-semibold text-light-text dark:text-dark-text">Change Password</h3>
-                      <Input
-                        label="Current Password"
-                        type="password"
-                        placeholder="Enter your current password"
-                      />
-                      <Input
-                        label="New Password"
-                        type="password"
-                        placeholder="Enter new password"
-                      />
-                      <Input
-                        label="Confirm Password"
-                        type="password"
-                        placeholder="Confirm new password"
-                      />
-                    </div>
-
-                    <div className="flex gap-3">
-                      <Button
-                        variant="secondary"
-                        onClick={() => setIsEditingProfile(false)}
-                        className="flex-1"
-                      >
-                        Cancel
-                      </Button>
-                      <Button
-                        onClick={handleSaveProfile}
-                        className="flex-1"
-                      >
-                        Save Changes
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-6">
-                    <div className="grid grid-cols-2 gap-6">
-                      <div>
-                        <label className="block text-sm font-medium text-light-text-secondary dark:text-dark-text-secondary mb-2">
-                          Full Name
-                        </label>
-                        <p className="text-light-text dark:text-dark-text">{profile.name}</p>
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-light-text-secondary dark:text-dark-text-secondary mb-2">
-                          Email Address
-                        </label>
-                        <p className="text-light-text dark:text-dark-text">{profile.email}</p>
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-light-text-secondary dark:text-dark-text-secondary mb-2">
-                          Phone Number
-                        </label>
-                        <p className="text-light-text dark:text-dark-text">{profile.phone}</p>
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-light-text-secondary dark:text-dark-text-secondary mb-2">
-                          Account Type
-                        </label>
-                        <p className="text-light-text dark:text-dark-text">Customer</p>
-                      </div>
-                    </div>
-
-                    <div className="pt-6 border-t border-light-border dark:border-dark-border">
-                      <label className="block text-sm font-medium text-light-text-secondary dark:text-dark-text-secondary mb-2">
-                        Member Since
-                      </label>
-                      <p className="text-light-text dark:text-dark-text">January 15, 2024</p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Addresses Tab */}
-            {activeTab === 'addresses' && (
-              <div className="space-y-6">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-2xl font-bold text-light-text dark:text-dark-text">
-                    Saved Addresses
-                  </h2>
-                  <Button variant="secondary">+ Add New Address</Button>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4">
-                  {addresses.map(address => (
-                    <div
-                      key={address.id}
-                      className={`bg-light-surface dark:bg-dark-surface rounded-lg p-6 border-2 relative ${
-                        address.isDefault
-                          ? 'border-primary'
-                          : 'border-light-border dark:border-dark-border'
-                      }`}
-                    >
-                      {address.isDefault && (
-                        <span className="absolute top-4 right-4 bg-primary text-white px-3 py-1 rounded-full text-xs font-semibold">
-                          Default
-                        </span>
-                      )}
-
-                      <h3 className="text-lg font-semibold text-light-text dark:text-dark-text mb-3">
-                        {address.name}
-                      </h3>
-
-                      <p className="text-light-text dark:text-dark-text">
-                        {address.street}
-                      </p>
-                      <p className="text-light-text-secondary dark:text-dark-text-secondary">
-                        {address.city}, {address.state} {address.pincode}
-                      </p>
-                      <p className="text-light-text-secondary dark:text-dark-text-secondary">
-                        Phone: {address.phone}
-                      </p>
-
-                      <div className="flex gap-3 mt-4">
-                        <Button variant="secondary" size="sm">
-                          <Edit size={16} />
-                          Edit
-                        </Button>
-                        <Button variant="secondary" size="sm">
-                          Delete
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Settings Tab */}
-            {activeTab === 'settings' && (
-              <div className="bg-light-surface dark:bg-dark-surface rounded-lg p-8">
-                <h2 className="text-2xl font-bold text-light-text dark:text-dark-text mb-6">
-                  Settings & Preferences
-                </h2>
-
-                <div className="space-y-6">
-                  {/* Notifications */}
-                  <div className="pb-6 border-b border-light-border dark:border-dark-border">
-                    <h3 className="font-semibold text-light-text dark:text-dark-text mb-4">
-                      Notifications
-                    </h3>
-                    <div className="space-y-3">
-                      {[
-                        { label: 'Email Notifications', defaultChecked: true },
-                        { label: 'SMS Updates', defaultChecked: true },
-                        { label: 'Order Updates', defaultChecked: true },
-                        { label: 'Promotional Emails', defaultChecked: false },
-                      ].map((item, idx) => (
-                        <label key={idx} className="flex items-center gap-3 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            defaultChecked={item.defaultChecked}
-                            className="w-4 h-4 rounded"
-                          />
-                          <span className="text-light-text dark:text-dark-text">{item.label}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Privacy */}
-                  <div className="pb-6 border-b border-light-border dark:border-dark-border">
-                    <h3 className="font-semibold text-light-text dark:text-dark-text mb-4">
-                      Privacy & Security
-                    </h3>
-                    <div className="space-y-3">
-                      <label className="flex items-center justify-between">
-                        <span className="text-light-text dark:text-dark-text">Profile Visibility</span>
-                        <select className="bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded px-3 py-2">
-                          <option>Private</option>
-                          <option>Public</option>
-                        </select>
-                      </label>
-                      <label className="flex items-center justify-between">
-                        <span className="text-light-text dark:text-dark-text">Allow Reviews from Others</span>
-                        <input type="checkbox" defaultChecked className="w-4 h-4 rounded" />
-                      </label>
-                    </div>
-                  </div>
-
-                  {/* Danger Zone */}
-                  <div>
-                    <h3 className="font-semibold text-error mb-4">Danger Zone</h3>
-                    <Button variant="secondary" className="text-error border-error">
-                      Delete Account
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </main>
-
-      <Footer />
-    </div>
+    <Container className="max-w-3xl py-10">
+      <h1 className="mb-6 text-4xl font-semibold">My account</h1>
+      <div className="mb-6 flex gap-1 border-b border-border">{tabs.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={cn('-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold transition', tab === k ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>{l}</button>)}</div>
+      <div className="rounded-2xl border border-border bg-card p-6">{tab === 'details' ? <Details /> : tab === 'addresses' ? <Addresses /> : <Security />}</div>
+    </Container>
   );
 }

@@ -34,39 +34,15 @@ src/
 
 ---
 
+> ⚠️ **Read `PROJECT_STATUS.md` first** — it is the current source of truth (architecture, progress, next steps). The theme section below was rewritten; older docs in this repo are stale.
+
 ## 🎨 Theme System Guidelines
 
-### Color Palette (Use These Exact Values)
-**Primary Colors**
-- Primary: `#285570` (Elegant Teal/Blue)
-- Primary Light: `#4a7a99` (Lighter Teal)
-- Primary Dark: `#1a3a52` (Darker Teal)
-
-**Neutral Colors**
-- Off-White: `#faf7f6` (Primary background)
-- Cream: `#fbf4e0` (Secondary background)
-- Light Beige: `#e3ded7` (Tertiary background)
-- Taupe: `#cbcac7` (Border/Divider)
-- Dark Gray: `#333333` (Text)
-
-**Accent Colors**
-- Accent Yellow: `#fdf46d` (Highlights/CTA)
-- Accent Olive: `#48501a` (Secondary accent)
-- Success: `#16a34a` (Green)
-- Warning: `#ea580c` (Orange)
-- Error: `#dc2626` (Red)
-
-### Dark Mode Colors
-- Dark Background: `#1a1a1a`
-- Dark Surface: `#2d2d2d`
-- Dark Text: `#f5f5f5`
-- Dark Border: `#404040`
-
-### Theme Implementation
-- Use CSS custom properties (variables) in `src/theme/theme.css`
-- Use Tailwind configuration for utility classes
-- Implement `ThemeProvider` context for switching themes
-- Use `useTheme` hook to access theme values
+- Single token system in `src/index.css` (RGB triplets mapped in `@theme inline`). Use semantic classes: `bg-background`, `bg-card`, `bg-muted`, `text-foreground`, `text-muted-foreground`, `bg-primary text-primary-foreground`, `border-border`, `bg-accent`, `text-success|warning|destructive`.
+- Palette: tea green `#1f4d3a` (primary), turmeric gold, warm cream background, terracotta accent. Dark mode = `.dark` class on `<html>`.
+- Theme-independent brand surfaces (hero, footer, banners): `bg-brand`, `text-gold`, `bg-gold text-brand`. Do not use `bg-secondary`/`bg-primary-dark` for these (they change in dark mode).
+- Headings use Fraunces (`font-display`, applied to h1–h3 automatically); body uses Inter.
+- Tailwind 4: there is no `tailwind.config.js`; extend via `@theme` in `index.css`. Legacy `light-*`/`dark-*` classes are aliases only — don't add new usages.
 
 ---
 

@@ -1,200 +1,110 @@
-import React, { useState } from 'react';
-import { FiMenu, FiX, FiShoppingCart, FiHeart, FiUser, FiLogOut } from 'react-icons/fi';
+import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { catalogApi } from '@/api/services';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Heart, LogOut, Menu, Package, Search, ShoppingBag, User, X, LayoutDashboard } from 'lucide-react';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
-import { Button } from '@/components/common/Button';
-import { ROUTES } from '@/constants';
-import { useAuth } from '@/hooks';
-import { Link, useNavigate } from 'react-router-dom';
+import NotificationBell from '@/components/common/NotificationBell';
+import Logo from '@/components/common/Logo';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useAuth, useCart } from '@/hooks';
+import { logout } from '@/store/slices/authSlice';
+import { FALLBACK_IMAGE, FREE_SHIPPING_THRESHOLD, formatINR } from '@/lib/format';
+import { cn } from '@/lib/utils';
 
-const Header: React.FC = () => {
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const { user, isAuthenticated } = useAuth();
+const links = [
+  { label: 'Shop All', to: '/products' },
+  { label: 'Tea', to: '/products?search=tea' },
+  { label: 'Spices', to: '/products?search=spice' },
+  { label: 'Our Story', to: '/about' },
+  { label: 'Contact', to: '/contact' },
+];
+
+export default function Header() {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const [dq, setDq] = useState('');
+  const [focus, setFocus] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setDq(q.trim()), 250); return () => clearTimeout(t); }, [q]);
+  const { data: hits } = useQuery({ queryKey: ['suggest', dq], queryFn: () => catalogApi.suggest(dq), enabled: dq.length >= 2, staleTime: 60_000 });
+  const { user, isAuthenticated, dispatch } = useAuth();
+  const { totalItems } = useCart();
   const navigate = useNavigate();
 
-  const navLinks = [
-    { label: 'Home', href: ROUTES.HOME },
-    { label: 'Products', href: ROUTES.PRODUCTS },
-    { label: 'Categories', href: ROUTES.PRODUCTS },
-  ];
-
-  const handleLogout = () => {
-    // TODO: Implement logout
-    setIsMobileMenuOpen(false);
+  const search = (e: React.FormEvent) => {
+    e.preventDefault();
+    navigate(`/products${q.trim() ? `?search=${encodeURIComponent(q.trim())}` : ''}`);
+    setOpen(false);
   };
+  const dash = user?.role === 'admin' ? '/admin' : user?.role === 'vendor' ? '/vendor' : null;
 
   return (
-    <header 
-      className="sticky top-0 z-40 w-full border-b shadow-sm bg-secondary border-border"
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between">
-        {/* Logo */}
-        <Link to={ROUTES.HOME} className="flex items-center gap-2">
-          <img
-            src="https://images.unsplash.com/photo-1494253109108-2e30c049369b?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8OHx8YnJhbmR8ZW58MHx8MHx8fDA%3D"
-            alt="Kaziranga Flavours Logo"
-            className="w-8 h-8 rounded-lg object-cover flex-shrink-0"
-          />
-          <div className="hidden sm:flex flex-col">
-            <span className="font-bold text-secondary-foreground">Kaziranga</span>
-            <span className="text-xs text-secondary-foreground opacity-80">Flavours</span>
-          </div>
-        </Link>
-
-        {/* Navigation - Desktop */}
-        <nav className="hidden md:flex items-center gap-8">
-          {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              to={link.href}
-              className="text-secondary-foreground hover:opacity-80 transition-opacity font-medium"
-            >
-              {link.label}
-            </Link>
-          ))}
-        </nav>
-
-        {/* Actions */}
-        <div className="flex items-center gap-4">
-          <ThemeToggle size="sm" />
-
-          {isAuthenticated ? (
-            <>
-              {/* Wishlist Icon */}
-              <Link
-                to={ROUTES.WISHLIST}
-                className="relative p-2 rounded-lg transition-colors text-secondary-foreground bg-secondary/80 hover:bg-secondary/70"
-              >
-                <FiHeart className="w-6 h-6" />
-                <span className="absolute top-1 right-1 w-2 h-2 bg-destructive rounded-full"></span>
-              </Link>
-
-              {/* Cart Icon */}
-              <Link
-                to={ROUTES.CART}
-                className="relative p-2 rounded-lg transition-colors text-secondary-foreground bg-secondary/80 hover:bg-secondary/70"
-              >
-                <FiShoppingCart className="w-6 h-6" />
-                <span className="absolute top-1 right-1 w-5 h-5 bg-primary text-xs text-primary-foreground rounded-full flex items-center justify-center font-semibold">
-                  0
-                </span>
-              </Link>
-
-              {/* User Menu */}
-              <div 
-                className="hidden md:flex items-center gap-2 pl-4 border-l border-border"
-              >
-                <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-sm">
-                  {user?.name?.charAt(0) || user?.firstName?.charAt(0) || 'U'}
-                </div>
-                <div className="hidden lg:block">
-                  <p className="text-sm font-medium text-secondary-foreground">
-                    {user?.name || `${user?.firstName} ${user?.lastName}`}
-                  </p>
-                  <p className="text-xs text-muted-foreground">{user?.email}</p>
-                </div>
-              </div>
-            </>
-          ) : (
-            <div className="hidden md:flex gap-2">
-              <Button
-                onClick={() => navigate('/login')}
-                variant="default"
-                size="default"
-              >
-                Sign In
-              </Button>
-              <Button
-                onClick={() => navigate('/register')}
-                variant="default"
-                size="default"
-              >
-                Sign Up
-              </Button>
-            </div>
-          )}
-
-          {/* Mobile Menu Button */}
-          <Button
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            variant="ghost"
-            size="icon"
-            className="md:hidden"
-          >
-            {isMobileMenuOpen ? (
-              <FiX className="w-6 h-6" />
-            ) : (
-              <FiMenu className="w-6 h-6" />
-            )}
-          </Button>
-        </div>
+    <header className="sticky top-0 z-40">
+      <div className="bg-brand text-center text-xs font-medium text-white/90">
+        <p className="mx-auto max-w-7xl px-4 py-2">🌿 Free shipping on orders above {formatINR(FREE_SHIPPING_THRESHOLD)} · Straight from Assam to your doorstep</p>
       </div>
-
-      {/* Mobile Menu */}
-      {isMobileMenuOpen && (
-        <div 
-          className="md:hidden w-full px-4 sm:px-6 lg:px-8 py-4 space-y-4 border-t bg-secondary border-border"
-        >
-          {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              to={link.href}
-              className="block text-secondary-foreground hover:opacity-80 transition-opacity font-medium"
-              onClick={() => setIsMobileMenuOpen(false)}
-            >
-              {link.label}
+      <div className="border-b border-border bg-background/85 backdrop-blur-lg">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
+          <button className="md:hidden" onClick={() => setOpen(!open)} aria-label="Menu">{open ? <X /> : <Menu />}</button>
+          <Logo />
+          <nav className="ml-6 hidden items-center gap-1 lg:flex">
+            {links.map((l) => (
+              <NavLink key={l.label} to={l.to} end className={({ isActive }) => cn('rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground', isActive && l.to === '/products' && 'text-foreground')}>{l.label}</NavLink>
+            ))}
+          </nav>
+          <form onSubmit={search} className="relative ml-auto hidden max-w-xs flex-1 md:block">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 150)} placeholder="Search tea, spices, rice…" aria-label="Search products" autoComplete="off"
+              className="h-10 w-full rounded-full border border-border bg-card pl-10 pr-4 text-sm outline-none transition focus:border-ring focus:ring-2 focus:ring-ring/30" />
+            {focus && dq.length >= 2 && (
+              <div className="absolute left-0 right-0 top-12 z-50 overflow-hidden rounded-2xl border border-border bg-card shadow-xl">
+                {hits?.length ? hits.map((p) => (
+                  <Link key={p._id} to={`/products/${p._id}`} onClick={() => setQ('')} className="flex items-center gap-3 px-3 py-2 hover:bg-muted">
+                    <img src={p.images?.[0] || FALLBACK_IMAGE} alt="" className="h-10 w-10 rounded-lg object-cover" />
+                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{p.name}</span><span className="text-xs text-muted-foreground">{formatINR(p.discountPrice || p.price)}</span></span>
+                  </Link>)) : <p className="px-4 py-3 text-sm text-muted-foreground">No matches for “{dq}”</p>}
+                <Link to={`/products?search=${encodeURIComponent(dq)}`} className="block border-t border-border px-4 py-2.5 text-sm font-semibold text-primary hover:bg-muted">See all results →</Link>
+              </div>)}
+          </form>
+          <div className="ml-auto flex items-center gap-1 md:ml-0">
+            <ThemeToggle size="sm" />
+            <NotificationBell />
+            <Link to="/wishlist" aria-label="Wishlist" className="grid h-10 w-10 place-items-center rounded-full transition hover:bg-muted"><Heart className="h-5 w-5" /></Link>
+            <Link to="/cart" aria-label="Cart" className="relative grid h-10 w-10 place-items-center rounded-full transition hover:bg-muted">
+              <ShoppingBag className="h-5 w-5" />
+              {totalItems > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-bold text-accent-foreground">{totalItems}</span>}
             </Link>
-          ))}
-
-          {isAuthenticated ? (
-            <>
-              <Link
-                to={ROUTES.PROFILE}
-                className="flex items-center gap-2 text-secondary-foreground hover:opacity-80 transition-opacity font-medium"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                <FiUser className="w-5 h-5" />
-                Profile
-              </Link>
-              <Button
-                onClick={handleLogout}
-                variant="ghost"
-                size="default"
-                className="w-full justify-start"
-              >
-                <FiLogOut className="w-5 h-5" />
-                Logout
-              </Button>
-            </>
-          ) : (
-            <div className="flex gap-2 pt-2">
-              <Button
-                onClick={() => {
-                  navigate('/login');
-                  setIsMobileMenuOpen(false);
-                }}
-                variant="default"
-                size="default"
-                className="flex-1"
-              >
-                Sign In
-              </Button>
-              <Button
-                onClick={() => {
-                  navigate('/register');
-                  setIsMobileMenuOpen(false);
-                }}
-                variant="default"
-                size="default"
-                className="flex-1"
-              >
-                Sign Up
-              </Button>
-            </div>
-          )}
+            {isAuthenticated && user ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="ml-1 grid h-10 w-10 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground" aria-label="Account">{user.firstName?.[0]?.toUpperCase()}</button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuLabel>{user.firstName} {user.lastName}<p className="truncate text-xs font-normal text-muted-foreground">{user.email}</p></DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {dash && <DropdownMenuItem onClick={() => navigate(dash)}><LayoutDashboard className="mr-2" />Dashboard</DropdownMenuItem>}
+                  <DropdownMenuItem onClick={() => navigate('/profile')}><User className="mr-2" />My profile</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/orders')}><Package className="mr-2" />My orders</DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => { dispatch(logout()); navigate('/'); }}><LogOut className="mr-2" />Sign out</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Link to="/login" className="ml-2 hidden h-10 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 sm:inline-flex">Sign in</Link>
+            )}
+          </div>
         </div>
-      )}
+        {open && (
+          <div className="space-y-1 border-t border-border bg-background px-4 pb-4 pt-3 lg:hidden">
+            <form onSubmit={search} className="relative mb-2 md:hidden">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" className="h-10 w-full rounded-full border border-border bg-card pl-10 pr-4 text-sm outline-none" />
+            </form>
+            {links.map((l) => <Link key={l.label} to={l.to} onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2.5 font-medium hover:bg-muted">{l.label}</Link>)}
+            {!isAuthenticated && <Link to="/login" onClick={() => setOpen(false)} className="block rounded-lg bg-primary px-3 py-2.5 text-center font-semibold text-primary-foreground">Sign in</Link>}
+          </div>
+        )}
+      </div>
     </header>
   );
-};
-
-export default Header;
+}

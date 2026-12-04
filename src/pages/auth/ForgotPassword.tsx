@@ -1,97 +1,26 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { Mail, ArrowLeft } from 'lucide-react';
-import { Input, Button } from '@/components/common';
+import { Link } from 'react-router-dom';
+import { useMutation } from '@tanstack/react-query';
+import { MailCheck } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { authApi } from '@/api/services';
+import { getErrorMessage } from '@/lib/format';
+import AuthShell from './AuthShell';
+import { authField } from './Login';
 
 export default function ForgotPassword() {
-  const navigate = useNavigate();
   const [email, setEmail] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
-
-    setIsLoading(false);
-    setSubmitted(true);
-  };
-
+  const send = useMutation({ mutationFn: () => authApi.forgotPassword(email), onError: (e) => toast.error(getErrorMessage(e, 'Could not send the email')) });
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary to-primary-dark flex items-center justify-center px-4">
-      <div className="w-full max-w-md">
-        <div className="bg-light-surface dark:bg-dark-surface rounded-lg p-8 shadow-lg">
-          {/* Header */}
-          <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold text-light-text dark:text-dark-text">
-              Forgot Password?
-            </h1>
-            <p className="text-light-text-secondary dark:text-dark-text-secondary text-sm mt-2">
-              We'll help you reset it
-            </p>
-          </div>
-
-          {!submitted ? (
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <p className="text-light-text-secondary dark:text-dark-text-secondary text-sm">
-                Enter your email address and we'll send you a link to reset your password.
-              </p>
-
-              <Input
-                label="Email Address"
-                type="email"
-                icon={<Mail size={18} />}
-                placeholder="your@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-
-              <Button
-                type="submit"
-                disabled={isLoading}
-                className="w-full"
-              >
-                {isLoading ? 'Sending...' : 'Send Reset Link'}
-              </Button>
-
-              <Link
-                to="/login"
-                className="flex items-center justify-center gap-2 text-primary hover:text-primary-dark font-medium text-sm"
-              >
-                <ArrowLeft size={16} />
-                Back to Login
-              </Link>
-            </form>
-          ) : (
-            <div className="space-y-6 text-center">
-              <div className="text-5xl mb-4">✓</div>
-              <div>
-                <h2 className="text-lg font-semibold text-light-text dark:text-dark-text mb-2">
-                  Check Your Email
-                </h2>
-                <p className="text-light-text-secondary dark:text-dark-text-secondary text-sm">
-                  We've sent a password reset link to {email}. Check your email and follow the link to reset your password.
-                </p>
-              </div>
-
-              <div className="bg-info bg-opacity-10 border border-info border-opacity-30 rounded-lg p-4 text-xs text-info">
-                💡 The link will expire in 24 hours. If you don't receive the email, check your spam folder.
-              </div>
-
-              <Button
-                onClick={() => navigate('/login')}
-                className="w-full"
-              >
-                Return to Login
-              </Button>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+    <AuthShell title="Forgot password?" subtitle="Enter your email and we'll send you a link to choose a new one.">
+      {send.isSuccess ? (
+        <div className="rounded-2xl bg-success/10 p-6 text-center"><MailCheck className="mx-auto h-10 w-10 text-success" /><p className="mt-3 font-semibold">Check your inbox</p><p className="mt-1 text-sm text-muted-foreground">If an account exists for <b>{email}</b>, a reset link is on its way. It expires in 1 hour.</p></div>
+      ) : (
+        <form onSubmit={(e) => { e.preventDefault(); send.mutate(); }} className="space-y-4">
+          <input type="email" required autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className={authField} />
+          <button disabled={send.isPending} className="h-12 w-full rounded-lg bg-primary font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60">{send.isPending ? 'Sending…' : 'Send reset link'}</button>
+        </form>)}
+      <Link to="/login" className="mt-8 block text-center text-sm font-semibold text-primary hover:underline">← Back to sign in</Link>
+    </AuthShell>
   );
 }

@@ -1,147 +1,35 @@
-import { useState } from 'react';
-import type { AdminTableColumn } from '@/components/admin';
-import { AdminTable } from '@/components/admin';
-import { Input } from '@/components/common';
-import { Search } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { adminApi } from '@/api/dashboard';
+import { DataTable, PageTitle, Pager, Pill, when } from '@/components/common/Dash';
+import { getErrorMessage } from '@/lib/format';
+import { pagesOf } from './Orders';
 
-export default function AdminUsers() {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [roleFilter, setRoleFilter] = useState('all');
-
-  const users = [
-    {
-      id: '1',
-      name: 'Raj Kumar',
-      email: 'raj@example.com',
-      role: 'customer' as const,
-      joinDate: new Date('2024-01-15').toISOString(),
-      totalOrders: 12,
-      totalSpent: 45000,
-      status: 'active' as const,
-    },
-    {
-      id: '2',
-      name: 'Priya Singh',
-      email: 'priya@assamfoods.com',
-      role: 'vendor' as const,
-      joinDate: new Date('2023-12-01').toISOString(),
-      totalOrders: undefined,
-      totalSpent: undefined,
-      status: 'active' as const,
-    },
-    {
-      id: '3',
-      name: 'Amit Patel',
-      email: 'amit@example.com',
-      role: 'customer' as const,
-      joinDate: new Date('2024-02-10').toISOString(),
-      totalOrders: 5,
-      totalSpent: 18500,
-      status: 'inactive' as const,
-    },
-    {
-      id: '4',
-      name: 'Admin User',
-      email: 'admin@kaziranga.com',
-      role: 'admin' as const,
-      joinDate: new Date('2023-01-01').toISOString(),
-      totalOrders: undefined,
-      totalSpent: undefined,
-      status: 'active' as const,
-    },
-  ];
-
-  const filteredUsers = users.filter(u => {
-    const matchesSearch = u.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         u.email.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesRole = roleFilter === 'all' || u.role === roleFilter;
-    return matchesSearch && matchesRole;
-  });
-
-  const columns: AdminTableColumn[] = [
-    {
-      header: 'Name',
-      accessor: 'name',
-    },
-    {
-      header: 'Email',
-      accessor: 'email',
-    },
-    {
-      header: 'Role',
-      accessor: 'role',
-      render: (value: string) => (
-        <span className={`text-xs font-medium px-2 py-1 rounded-full ${
-          value === 'admin' ? 'bg-error bg-opacity-20 text-error' :
-          value === 'vendor' ? 'bg-primary bg-opacity-20 text-primary' :
-          'bg-info bg-opacity-20 text-info'
-        }`}>
-          {value.charAt(0).toUpperCase() + value.slice(1)}
-        </span>
-      ),
-    },
-    {
-      header: 'Status',
-      accessor: 'status',
-      render: (value: string) => (
-        <span className={`text-xs font-medium px-2 py-1 rounded-full ${
-          value === 'active' ? 'bg-success bg-opacity-20 text-success' :
-          value === 'inactive' ? 'bg-warning bg-opacity-20 text-warning' :
-          'bg-error bg-opacity-20 text-error'
-        }`}>
-          {value.charAt(0).toUpperCase() + value.slice(1)}
-        </span>
-      ),
-    },
-  ];
-
+export default function Users() {
+  const [page, setPage] = useState(1);
+  const qc = useQueryClient();
+  const [q, setQ] = useState('');
+  const [role, setRole] = useState('');
+  const [dq, setDq] = useState('');
+  useEffect(() => { const t = setTimeout(() => { setDq(q.trim()); setPage(1); }, 300); return () => clearTimeout(t); }, [q]);
+  const { data, isLoading } = useQuery({ queryKey: ['admin', 'users', page, dq, role], queryFn: () => adminApi.users(page, { search: dq || undefined, role: role || undefined }) });
+  const toggle = useMutation({ mutationFn: ({ id, on }: { id: string; on: boolean }) => adminApi.setUserActive(id, on), onSuccess: () => { toast.success('User updated'); qc.invalidateQueries({ queryKey: ['admin', 'users'] }); }, onError: (e) => toast.error(getErrorMessage(e)) });
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-4xl font-bold text-gray-800 dark:text-white">User Management</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-1">Manage all customers, vendors and admins</p>
-        </div>
-        <div className="bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 px-6 py-3 rounded-lg font-semibold">
-          {filteredUsers.length} users
-        </div>
+    <>
+      <PageTitle title="Users" sub={data?.pagination ? `${(data.pagination as { total?: number }).total ?? ''} accounts` : undefined} />
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or email…" aria-label="Search users" className="h-10 w-full max-w-xs rounded-lg border border-input bg-card px-3 text-sm outline-none focus:ring-2 focus:ring-ring/30" />
+        {['', 'customer', 'vendor', 'admin'].map((r) => <button key={r} onClick={() => { setRole(r); setPage(1); }} className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold capitalize transition ${role === r ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card hover:bg-muted'}`}>{r || 'All'}</button>)}
       </div>
-
-      {/* Filters */}
-      <div className="bg-white dark:bg-dark-surface rounded-2xl p-8 shadow-lg border border-gray-200 dark:border-gray-700 space-y-4">
-        <h3 className="text-lg font-semibold text-gray-800 dark:text-white mb-4">Search & Filter</h3>
-        <div className="flex gap-4 flex-col md:flex-row">
-          <div className="flex-1">
-            <Input
-              placeholder="Search users by name or email..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              icon={<Search size={18} />}
-              className="border-2 border-gray-300 dark:border-gray-600 rounded-lg"
-            />
-          </div>
-          <select
-            value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
-            className="px-4 py-3 rounded-lg border-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-800 dark:text-white font-medium min-w-48 focus:outline-none focus:border-blue-500"
-          >
-            <option value="all">All Roles</option>
-            <option value="customer">Customer</option>
-            <option value="vendor">Vendor</option>
-            <option value="admin">Admin</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Table */}
-      <div className="bg-white dark:bg-dark-surface rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
-        <AdminTable
-          columns={columns}
-          data={filteredUsers}
-          onEdit={(row) => console.log('Edit user:', row)}
-          onDelete={(row) => console.log('Delete user:', row)}
-        />
-      </div>
-    </div>
+      <DataTable rows={data?.users} loading={isLoading} cols={[
+        { h: 'Name', cell: (u) => <><p className="font-semibold">{u.firstName} {u.lastName}</p><p className="text-xs text-muted-foreground">{u.email}</p></> },
+        { h: 'Role', cell: (u) => <Pill tone="info">{u.role}</Pill> },
+        { h: 'Joined', cell: (u) => when(u.createdAt) },
+        { h: 'Status', cell: (u) => <Pill>{u.isActive ? 'active' : 'inactive'}</Pill> },
+        { h: '', cell: (u) => u.role === 'admin' ? null : <button onClick={() => toggle.mutate({ id: u.id, on: !u.isActive })} className="text-sm font-semibold text-primary hover:underline">{u.isActive ? 'Deactivate' : 'Activate'}</button> },
+      ]} />
+      <Pager page={page} pages={pagesOf(data?.pagination)} onPage={setPage} />
+    </>
   );
 }

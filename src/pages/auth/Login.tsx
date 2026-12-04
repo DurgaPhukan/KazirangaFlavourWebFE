@@ -1,122 +1,49 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
-import { Input, Button } from '@/components/common';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useMutation } from '@tanstack/react-query';
+import { Eye, EyeOff } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { authApi } from '@/api/services';
+import { useAuth } from '@/hooks';
+import { setToken, setUser } from '@/store/slices/authSlice';
+import { getErrorMessage } from '@/lib/format';
+import AuthShell from './AuthShell';
+
+export const authField = 'h-12 w-full rounded-lg border border-input bg-card px-4 text-sm outline-none transition focus:border-ring focus:ring-2 focus:ring-ring/30';
 
 export default function Login() {
-  const navigate = useNavigate();
-  const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [show, setShow] = useState(false);
+  const { dispatch } = useAuth();
+  const navigate = useNavigate();
+  const [sp] = useSearchParams();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    setIsLoading(false);
-    navigate('/');
-  };
+  const login = useMutation({
+    mutationFn: authApi.login,
+    onSuccess: ({ user, token }) => {
+      dispatch(setToken(token)); dispatch(setUser(user as never));
+      toast.success(`Welcome back, ${user.firstName}!`);
+      const next = sp.get('next');
+      navigate(next && next.startsWith('/') ? next : user.role === 'admin' ? '/admin' : user.role === 'vendor' ? '/vendor' : '/', { replace: true });
+    },
+    onError: (e) => toast.error(getErrorMessage(e, 'Could not sign in')),
+  });
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary to-primary-dark flex items-center justify-center px-4">
-      <div className="w-full max-w-md">
-        {/* Card */}
-        <div className="bg-light-surface dark:bg-dark-surface rounded-lg p-8 shadow-lg">
-          {/* Logo */}
-          <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold text-light-text dark:text-dark-text">
-              Kaziranga Flavours
-            </h1>
-            <p className="text-light-text-secondary dark:text-dark-text-secondary text-sm mt-2">
-              Sign in to your account
-            </p>
-          </div>
-
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <Input
-              label="Email Address"
-              type="email"
-              icon={<Mail size={18} />}
-              placeholder="your@email.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-
-            <div className="relative">
-              <label className="block text-sm font-medium text-light-text dark:text-dark-text mb-2">
-                Password
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-3 text-light-text-secondary dark:text-dark-text-secondary" size={18} />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full pl-10 pr-10 py-3 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text placeholder-light-text-secondary dark:placeholder-dark-text-secondary focus:outline-none focus:border-primary transition-colors"
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-3 text-light-text-secondary dark:text-dark-text-secondary hover:text-light-text dark:hover:text-dark-text"
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between text-sm">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" className="w-4 h-4 rounded" />
-                <span className="text-light-text-secondary dark:text-dark-text-secondary">
-                  Remember me
-                </span>
-              </label>
-              <Link
-                to="/forgot-password"
-                className="text-primary hover:text-primary-dark font-medium"
-              >
-                Forgot Password?
-              </Link>
-            </div>
-
-            <Button
-              type="submit"
-              disabled={isLoading}
-              className="w-full"
-            >
-              {isLoading ? 'Signing In...' : 'Sign In'}
-            </Button>
-          </form>
-
-          {/* Signup Link */}
-          <p className="text-center text-light-text-secondary dark:text-dark-text-secondary text-sm mt-6">
-            Don't have an account?{' '}
-            <Link to="/register" className="text-primary hover:text-primary-dark font-medium">
-              Sign up
-            </Link>
-          </p>
-
-          {/* Demo Credentials */}
-          <div className="mt-8 pt-6 border-t border-light-border dark:border-dark-border">
-            <p className="text-xs text-light-text-secondary dark:text-dark-text-secondary text-center mb-3">
-              Demo Credentials
-            </p>
-            <div className="space-y-2 text-xs text-light-text-secondary dark:text-dark-text-secondary">
-              <p>👤 Customer: demo@example.com | 123456</p>
-              <p>🏪 Vendor: vendor@example.com | 123456</p>
-              <p>👨‍💼 Admin: admin@example.com | 123456</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <AuthShell title="Welcome back" subtitle="Sign in to track orders and checkout faster.">
+      <form onSubmit={(e) => { e.preventDefault(); login.mutate({ email, password }); }} className="space-y-4">
+        <label className="block text-sm font-medium">Email<input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={`${authField} mt-1.5`} placeholder="you@example.com" /></label>
+        <label className="block text-sm font-medium">Password
+          <span className="relative mt-1.5 block">
+            <input type={show ? 'text' : 'password'} required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={authField} placeholder="••••••••" />
+            <button type="button" onClick={() => setShow(!show)} aria-label="Toggle password" className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">{show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
+          </span>
+        </label>
+        <div className="text-right text-sm"><Link to="/forgot-password" className="font-medium text-primary hover:underline">Forgot password?</Link></div>
+        <button disabled={login.isPending} className="h-12 w-full rounded-lg bg-primary font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60">{login.isPending ? 'Signing in…' : 'Sign in'}</button>
+      </form>
+      <p className="mt-8 text-center text-sm text-muted-foreground">New here? <Link to="/register" className="font-semibold text-primary hover:underline">Create an account</Link></p>
+    </AuthShell>
   );
 }

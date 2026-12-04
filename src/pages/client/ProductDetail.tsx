@@ -1,417 +1,111 @@
-import React, { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { FiHeart, FiShoppingCart, FiStar } from 'react-icons/fi';
-import { Button } from '@/components/common/Button';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Heart, Minus, Plus, ShieldCheck, ShoppingBag, Star, Truck, RotateCcw, ChevronRight } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { catalogApi } from '@/api/services';
+import ProductGrid from '@/components/client/ProductGrid';
+import { toCartLine } from '@/components/client/ProductCard';
+import { Container, EmptyState, SectionHeading } from '@/components/common/Section';
+import { useCart } from '@/hooks';
+import { useWishlist } from '@/hooks/useWishlist';
+import { addToCart } from '@/store/slices/cartSlice';
+import { FALLBACK_IMAGE, formatDate, formatINR, formatWeight } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import { usePageTitle } from '@/hooks/usePageTitle';
+import type { ApiVendorRef } from '@/types/api';
 
-const ProductDetail: React.FC = () => {
-  const { id } = useParams<{ id: string }>();
+const Stars = ({ value, className = 'h-4 w-4' }: { value: number; className?: string }) => (
+  <span className="inline-flex">{[1, 2, 3, 4, 5].map((n) => <Star key={n} className={cn(className, n <= Math.round(value) ? 'fill-gold text-gold' : 'text-border')} />)}</span>
+);
+
+export default function ProductDetail() {
+  const { id = '', productId } = useParams();
+  const pid = productId || id;
   const navigate = useNavigate();
-  
-  const [selectedImage, setSelectedImage] = useState(0);
-  const [selectedSize, setSelectedSize] = useState('42.5');
-  const [selectedColor, setSelectedColor] = useState(0);
-  const [activeTab, setActiveTab] = useState<'details' | 'reviews' | 'discussion'>('details');
+  const { dispatch } = useCart();
+  const { isWishlisted, toggle } = useWishlist();
+  const [qty, setQty] = useState(1);
+  const [img, setImg] = useState(0);
 
-  // Mock product data - would come from API in real app
-  const product = {
-    id: id,
-    name: 'Shoes Reebok Zig Kinetica 3',
-    brand: 'Reebok',
-    price: 199.00,
-    rating: 4.8,
-    totalReviews: 38,
-    images: [
-      'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&auto=format&fit=crop&q=60',
-      'https://images.unsplash.com/photo-1460353581641-37baddab0fa2?w=600&auto=format&fit=crop&q=60',
-      'https://images.unsplash.com/photo-1549298916-b41d501d3772?w=600&auto=format&fit=crop&q=60',
-      'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=600&auto=format&fit=crop&q=60',
-    ],
-    colors: [
-      { name: 'Beige/Gray', class: 'bg-gray-300' },
-      { name: 'Black', class: 'bg-black' },
-      { name: 'Blue', class: 'bg-blue-500' },
-    ],
-    sizes: ['40.5', '41', '42', '42.5', '43', '44', '45', '46'],
-    inStock: true,
-    description: 'Excellent running shoes. It looks very clearly on the foot.',
-  };
+  const { data: p, isLoading, isError } = useQuery({ queryKey: ['product', pid], queryFn: () => catalogApi.product(pid) });
+  const { data: reviews } = useQuery({ queryKey: ['reviews', pid], queryFn: () => catalogApi.reviews(pid), enabled: !!pid });
+  const { data: related } = useQuery({ queryKey: ['related', p?.category], queryFn: () => catalogApi.products({ category: p!.category, limit: 5 }), enabled: !!p?.category });
 
-  const reviews = [
-    {
-      id: 1,
-      author: 'Olivia M.',
-      rating: 5,
-      date: '3 months ago',
-      text: 'Excellent running shoes. It looks very clearly on the foot.',
-      likes: 46,
-      dislikes: 3,
-    },
-    {
-      id: 2,
-      author: 'Ava B.',
-      rating: 5,
-      date: '1 month ago',
-      text: 'Good shoes',
-      likes: 10,
-      dislikes: 1,
-    },
-    {
-      id: 3,
-      author: 'Samantha',
-      rating: 4,
-      date: '2 weeks ago',
-      text: "It's suitable for running!",
-      likes: 5,
-      dislikes: 0,
-    },
-  ];
+  usePageTitle(p?.name);
 
-  const relatedProducts = [
-    {
-      id: '2',
-      name: 'Nike Air Max',
-      price: 180.00,
-      image: 'https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?w=300&auto=format&fit=crop&q=60',
-    },
-    {
-      id: '3',
-      name: 'Adidas Ultraboost',
-      price: 195.00,
-      image: 'https://images.unsplash.com/photo-1608231387042-66d1773070a5?w=300&auto=format&fit=crop&q=60',
-    },
-    {
-      id: '4',
-      name: 'Puma RS-X',
-      price: 149.00,
-      image: 'https://images.unsplash.com/photo-1539185441755-769473a23570?w=300&auto=format&fit=crop&q=60',
-    },
-  ];
+  if (isLoading) return <Container className="grid gap-10 py-12 md:grid-cols-2"><div className="aspect-square animate-pulse rounded-3xl bg-muted" /><div className="space-y-4"><div className="h-10 w-3/4 animate-pulse rounded bg-muted" /><div className="h-24 animate-pulse rounded bg-muted" /></div></Container>;
+  if (isError || !p) return <EmptyState title="Product not found" text="It may have been removed or is no longer available." action={<Link to="/products" className="font-semibold text-primary underline">Back to shop</Link>} />;
 
-  const ratingBreakdown = [
-    { stars: 5, count: 38, percentage: 100 },
-    { stars: 4, count: 4, percentage: 11 },
-    { stars: 3, count: 0, percentage: 0 },
-    { stars: 2, count: 0, percentage: 0 },
-    { stars: 1, count: 1, percentage: 3 },
-  ];
+  const price = p.discountPrice || p.price;
+  const sale = !!p.discountPrice && p.discountPrice < p.price;
+  const out = p.stock <= 0;
+  const images = p.images?.length ? p.images : [FALLBACK_IMAGE];
+  const vendor = typeof p.vendorId === 'object' ? (p.vendorId as ApiVendorRef) : undefined;
+  const liked = isWishlisted(p._id);
+  const add = () => { dispatch(addToCart(toCartLine(p, qty))); toast.success(`${qty} × ${p.name} added`); };
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Breadcrumb */}
-        <div className="mb-6">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <button onClick={() => navigate('/')} className="hover:text-foreground">Home</button>
-            <span>/</span>
-            <button onClick={() => navigate('/products')} className="hover:text-foreground">Products</button>
-            <span>/</span>
-            <span className="text-foreground">{product.name}</span>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
-          {/* Left: Image Gallery */}
-          <div className="space-y-4">
-            {/* Main Image */}
-            <div className="bg-card border border-border rounded-lg overflow-hidden aspect-square">
-              <img
-                src={product.images[selectedImage]}
-                alt={product.name}
-                className="w-full h-full object-cover"
-              />
-            </div>
-
-            {/* Thumbnail Images */}
-            <div className="grid grid-cols-4 gap-3">
-              {product.images.map((image, index) => (
-                <button
-                  key={index}
-                  onClick={() => setSelectedImage(index)}
-                  className={`aspect-square border-2 rounded-lg overflow-hidden transition-all ${
-                    selectedImage === index
-                      ? 'border-primary'
-                      : 'border-border hover:border-primary/50'
-                  }`}
-                >
-                  <img
-                    src={image}
-                    alt={`${product.name} ${index + 1}`}
-                    className="w-full h-full object-cover"
-                  />
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Right: Product Info */}
-          <div className="space-y-6">
-            {/* Brand & Title */}
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">{product.brand}</p>
-              <h1 className="text-3xl font-bold text-foreground mb-3">{product.name}</h1>
-              
-              {/* Rating */}
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1">
-                  {[...Array(5)].map((_, i) => (
-                    <FiStar
-                      key={i}
-                      className={`w-4 h-4 ${
-                        i < Math.floor(product.rating)
-                          ? 'fill-yellow-400 text-yellow-400'
-                          : 'text-gray-300'
-                      }`}
-                    />
-                  ))}
-                </div>
-                <span className="text-sm text-muted-foreground">
-                  {product.rating} ({product.totalReviews} reviews)
-                </span>
-              </div>
-            </div>
-
-            {/* Price */}
-            <div className="text-4xl font-bold text-foreground">
-              ${product.price.toFixed(2)}
-            </div>
-
-            {/* Color Selection */}
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-3">Color</label>
-              <div className="flex gap-3">
-                {product.colors.map((color, index) => (
-                  <button
-                    key={index}
-                    onClick={() => setSelectedColor(index)}
-                    className={`w-12 h-12 rounded-full border-2 transition-all ${
-                      selectedColor === index
-                        ? 'border-primary ring-2 ring-primary/20'
-                        : 'border-border hover:border-primary/50'
-                    } ${color.class}`}
-                    title={color.name}
-                  />
-                ))}
-              </div>
-            </div>
-
-            {/* Size Selection */}
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-3">Size</label>
-              <div className="grid grid-cols-4 gap-2">
-                {product.sizes.map((size) => (
-                  <button
-                    key={size}
-                    onClick={() => setSelectedSize(size)}
-                    className={`py-2 px-4 rounded-lg border transition-all font-medium ${
-                      selectedSize === size
-                        ? 'bg-primary text-primary-foreground border-primary'
-                        : 'bg-background text-foreground border-border hover:border-primary'
-                    }`}
-                  >
-                    {size}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Actions */}
-            <div className="flex gap-3">
-              <Button
-                size="lg"
-                className="flex-1 gap-2"
-              >
-                <FiShoppingCart className="w-5 h-5" />
-                Add to cart
-              </Button>
-              <Button
-                variant="outline"
-                size="lg"
-                className="px-4"
-              >
-                <FiHeart className="w-5 h-5" />
-              </Button>
-            </div>
-
-            {/* Stock Status */}
-            {product.inStock && (
-              <p className="text-sm text-muted-foreground">
-                ✓ Free shipping on orders over $99
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* Tabs Section */}
-        <div className="bg-card border border-border rounded-lg p-6 mb-8">
-          {/* Tab Headers */}
-          <div className="flex gap-8 border-b border-border mb-6">
-            <button
-              onClick={() => setActiveTab('details')}
-              className={`pb-3 font-medium transition-colors relative ${
-                activeTab === 'details'
-                  ? 'text-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Details
-              {activeTab === 'details' && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
-              )}
-            </button>
-            <button
-              onClick={() => setActiveTab('reviews')}
-              className={`pb-3 font-medium transition-colors relative ${
-                activeTab === 'reviews'
-                  ? 'text-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Reviews
-              {activeTab === 'reviews' && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
-              )}
-            </button>
-            <button
-              onClick={() => setActiveTab('discussion')}
-              className={`pb-3 font-medium transition-colors relative ${
-                activeTab === 'discussion'
-                  ? 'text-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Discussion
-              {activeTab === 'discussion' && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
-              )}
-            </button>
-          </div>
-
-          {/* Tab Content */}
-          {activeTab === 'details' && (
-            <div className="prose max-w-none">
-              <p className="text-muted-foreground">{product.description}</p>
-            </div>
-          )}
-
-          {activeTab === 'reviews' && (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-              {/* Rating Summary */}
-              <div className="space-y-4">
-                <div className="text-center">
-                  <div className="text-5xl font-bold text-foreground mb-2">
-                    {product.rating}
-                  </div>
-                  <div className="flex items-center justify-center gap-1 mb-1">
-                    {[...Array(5)].map((_, i) => (
-                      <FiStar
-                        key={i}
-                        className={`w-5 h-5 ${
-                          i < Math.floor(product.rating)
-                            ? 'fill-yellow-400 text-yellow-400'
-                            : 'text-gray-300'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                  <p className="text-sm text-muted-foreground">{product.totalReviews} reviews</p>
-                </div>
-
-                {/* Rating Breakdown */}
-                <div className="space-y-2">
-                  {ratingBreakdown.map((rating) => (
-                    <div key={rating.stars} className="flex items-center gap-3">
-                      <span className="text-sm text-muted-foreground w-6">{rating.stars}</span>
-                      <div className="flex-1 bg-muted rounded-full h-2 overflow-hidden">
-                        <div
-                          className="h-full bg-yellow-400"
-                          style={{ width: `${rating.percentage}%` }}
-                        />
-                      </div>
-                      <span className="text-sm text-muted-foreground w-8">{rating.count}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Reviews List */}
-              <div className="lg:col-span-2 space-y-6">
-                {reviews.map((review) => (
-                  <div key={review.id} className="border-b border-border pb-6 last:border-0">
-                    <div className="flex items-start justify-between mb-2">
-                      <div>
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="font-medium text-foreground">{review.author}</span>
-                          <span className="text-sm text-muted-foreground">{review.date}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          {[...Array(5)].map((_, i) => (
-                            <FiStar
-                              key={i}
-                              className={`w-4 h-4 ${
-                                i < review.rating
-                                  ? 'fill-yellow-400 text-yellow-400'
-                                  : 'text-gray-300'
-                              }`}
-                            />
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                    <p className="text-muted-foreground mb-3">{review.text}</p>
-                    <div className="flex items-center gap-4 text-sm">
-                      <button className="flex items-center gap-1 text-muted-foreground hover:text-foreground">
-                        <span>👍</span>
-                        <span>{review.likes}</span>
-                      </button>
-                      <button className="flex items-center gap-1 text-muted-foreground hover:text-foreground">
-                        <span>👎</span>
-                        <span>{review.dislikes}</span>
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'discussion' && (
-            <div className="text-center py-12">
-              <p className="text-muted-foreground">No discussions yet. Be the first to start one!</p>
-            </div>
-          )}
-        </div>
-
-        {/* Related Products */}
+    <Container className="py-8 sm:py-12">
+      <nav className="mb-6 flex items-center gap-1.5 text-sm text-muted-foreground"><Link to="/" className="hover:text-foreground">Home</Link><ChevronRight className="h-3.5 w-3.5" /><Link to="/products" className="hover:text-foreground">Shop</Link><ChevronRight className="h-3.5 w-3.5" /><span className="truncate text-foreground">{p.name}</span></nav>
+      <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
         <div>
-          <h2 className="text-2xl font-bold text-foreground mb-6">You may also like</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {relatedProducts.map((relatedProduct) => (
-              <div
-                key={relatedProduct.id}
-                onClick={() => navigate(`/product/${relatedProduct.id}`)}
-                className="bg-card border border-border rounded-lg overflow-hidden cursor-pointer hover:shadow-lg transition-shadow"
-              >
-                <div className="aspect-square overflow-hidden">
-                  <img
-                    src={relatedProduct.image}
-                    alt={relatedProduct.name}
-                    className="w-full h-full object-cover hover:scale-105 transition-transform"
-                  />
-                </div>
-                <div className="p-4">
-                  <h3 className="font-medium text-foreground mb-2">{relatedProduct.name}</h3>
-                  <p className="text-xl font-bold text-foreground">
-                    ${relatedProduct.price.toFixed(2)}
-                  </p>
-                </div>
+          <div className="aspect-square overflow-hidden rounded-3xl bg-muted">
+            <img src={images[img]} alt={p.name} onError={(e) => { (e.target as HTMLImageElement).src = FALLBACK_IMAGE; }} className="h-full w-full object-cover" />
+          </div>
+          {images.length > 1 && <div className="mt-3 flex gap-3">{images.map((src, i) => <button key={i} onClick={() => setImg(i)} className={cn('h-20 w-20 overflow-hidden rounded-xl border-2', i === img ? 'border-primary' : 'border-transparent opacity-70')}><img src={src} alt="" className="h-full w-full object-cover" /></button>)}</div>}
+        </div>
+        <div>
+          {vendor && <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent">{vendor.shopName}</p>}
+          <h1 className="mt-2 text-4xl font-semibold leading-tight sm:text-5xl">{p.name}</h1>
+          <div className="mt-3 flex items-center gap-2 text-sm"><Stars value={p.rating} /><span className="font-semibold">{p.rating ? p.rating.toFixed(1) : 'No ratings yet'}</span>{p.reviewCount > 0 && <span className="text-muted-foreground">· {p.reviewCount} reviews</span>}</div>
+          <div className="mt-6 flex items-baseline gap-3">
+            <span className="text-4xl font-bold">{formatINR(price)}</span>
+            {sale && <><span className="text-lg text-muted-foreground line-through">{formatINR(p.price)}</span><span className="rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-accent-foreground">Save {Math.round(((p.price - price) / p.price) * 100)}%</span></>}
+          </div>
+          {p.weight && <p className="mt-1 text-sm text-muted-foreground">Net weight: {formatWeight(p.weight, p.unit)}</p>}
+          <p className="mt-6 leading-relaxed text-muted-foreground">{p.description}</p>
+          <p className={cn('mt-5 text-sm font-semibold', out ? 'text-destructive' : p.stock <= 10 ? 'text-warning' : 'text-success')}>{out ? 'Currently out of stock' : p.stock <= 10 ? `Only ${p.stock} left — order soon` : '● In stock'}</p>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <div className="inline-flex h-12 items-center rounded-lg border border-border bg-card">
+              <button className="grid h-12 w-12 place-items-center disabled:opacity-40" disabled={qty <= 1} onClick={() => setQty(qty - 1)} aria-label="Decrease"><Minus className="h-4 w-4" /></button>
+              <span className="w-8 text-center font-semibold">{qty}</span>
+              <button className="grid h-12 w-12 place-items-center disabled:opacity-40" disabled={qty >= p.stock} onClick={() => setQty(qty + 1)} aria-label="Increase"><Plus className="h-4 w-4" /></button>
+            </div>
+            <button disabled={out} onClick={add} className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-6 font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50"><ShoppingBag className="h-5 w-5" />Add to cart</button>
+            <button onClick={() => toggle(p._id)} aria-label="Wishlist" className="grid h-12 w-12 place-items-center rounded-lg border border-border bg-card transition hover:bg-muted"><Heart className={cn('h-5 w-5', liked && 'fill-accent text-accent')} /></button>
+          </div>
+          <button disabled={out} onClick={() => { add(); navigate('/checkout'); }} className="mt-3 h-12 w-full rounded-lg border-2 border-primary font-semibold text-primary transition hover:bg-primary hover:text-primary-foreground disabled:opacity-50">Buy now</button>
+          <ul className="mt-8 grid gap-3 rounded-2xl bg-muted/70 p-5 text-sm sm:grid-cols-3">
+            <li className="flex items-center gap-2"><Truck className="h-5 w-5 text-primary" />Free shipping ₹499+</li>
+            <li className="flex items-center gap-2"><RotateCcw className="h-5 w-5 text-primary" />Easy returns</li>
+            <li className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-primary" />Secure checkout</li>
+          </ul>
+        </div>
+      </div>
+
+      <section className="mt-20">
+        <h2 className="mb-6 text-2xl font-semibold sm:text-3xl">Customer reviews</h2>
+        {reviews && reviews.length > 0 ? (
+          <div className="grid gap-4 md:grid-cols-2">
+            {reviews.map((r) => (
+              <div key={r._id} className="rounded-2xl border border-border bg-card p-5">
+                <div className="flex items-center justify-between"><Stars value={r.rating} /><span className="text-xs text-muted-foreground">{formatDate(r.createdAt)}</span></div>
+                <h3 className="mt-3 font-display text-lg font-semibold">{r.title}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{r.comment}</p>
+                {typeof r.userId === 'object' && r.userId?.firstName && <p className="mt-3 text-xs font-semibold">— {r.userId.firstName}</p>}
               </div>
             ))}
           </div>
-        </div>
-      </div>
-    </div>
+        ) : <p className="rounded-2xl border border-dashed border-border p-8 text-center text-muted-foreground">No reviews yet. Purchase this product to be the first to review it.</p>}
+      </section>
+
+      {related && related.data.filter((r) => r._id !== p._id).length > 0 && (
+        <section className="mt-20">
+          <SectionHeading title="You may also like" to="/products" />
+          <ProductGrid products={related.data.filter((r) => r._id !== p._id).slice(0, 4)} />
+        </section>
+      )}
+    </Container>
   );
-};
-
-export default ProductDetail;
-
+}

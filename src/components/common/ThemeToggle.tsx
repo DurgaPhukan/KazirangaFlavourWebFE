@@ -15,17 +15,17 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
   const { theme, toggleTheme } = useThemeContext();
 
   const sizeClasses = {
-    sm: 'h-8 w-8',
+    sm: 'h-10 w-10',
     md: 'h-10 w-10',
     lg: 'h-12 w-12',
   };
 
   return (
     <Button
-      variant="default"
+      variant="ghost"
       size="icon"
       onClick={toggleTheme}
-      className={`${sizeClasses[size]} ${className || ''} text-secondary-foreground hover:bg-secondary/20`}
+      className={`${sizeClasses[size]} ${className || ''} rounded-full text-foreground hover:bg-muted`}
       aria-label="Toggle theme"
     >
       {theme === 'light' ? (

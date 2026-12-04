@@ -1,61 +1,43 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
-import type { CartItem } from '../../types';
+import type { CartLine } from '../../types/api';
 import { STORAGE_KEYS } from '../../constants';
 
-interface CartState {
-  items: CartItem[];
-  totalItems: number;
-  totalPrice: number;
-}
-
-const initialState: CartState = {
-  items: localStorage.getItem(STORAGE_KEYS.CART)
-    ? JSON.parse(localStorage.getItem(STORAGE_KEYS.CART)!)
-    : [],
-  totalItems: 0,
-  totalPrice: 0,
+const load = (): CartLine[] => {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.CART) || '[]'); } catch { return []; }
 };
+const save = (items: CartLine[]) => localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(items));
 
 export const cartSlice = createSlice({
   name: 'cart',
-  initialState,
+  initialState: { items: load() as CartLine[] },
   reducers: {
-    addToCart: (state, action: PayloadAction<CartItem>) => {
-      const existingItem = state.items.find((item) => item.productId === action.payload.productId);
-      if (existingItem) {
-        existingItem.quantity += action.payload.quantity;
-      } else {
-        state.items.push(action.payload);
-      }
-      cartSlice.caseReducers.calculateTotals(state);
-      localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(state.items));
+    addToCart: (state, { payload }: PayloadAction<CartLine>) => {
+      const found = state.items.find((i) => i.productId === payload.productId);
+      if (found) found.quantity = Math.min(found.quantity + payload.quantity, payload.stock || 99);
+      else state.items.push({ ...payload, quantity: Math.min(payload.quantity, payload.stock || 99) });
+      save(state.items);
     },
-    removeFromCart: (state, action: PayloadAction<string>) => {
-      state.items = state.items.filter((item) => item.productId !== action.payload);
-      cartSlice.caseReducers.calculateTotals(state);
-      localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(state.items));
+    setQuantity: (state, { payload }: PayloadAction<{ productId: string; quantity: number }>) => {
+      const found = state.items.find((i) => i.productId === payload.productId);
+      if (found) found.quantity = Math.max(1, Math.min(payload.quantity, found.stock || 99));
+      save(state.items);
     },
-    updateCartItem: (state, action: PayloadAction<{ productId: string; quantity: number }>) => {
-      const item = state.items.find((item) => item.productId === action.payload.productId);
-      if (item) {
-        item.quantity = action.payload.quantity;
-      }
-      cartSlice.caseReducers.calculateTotals(state);
-      localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(state.items));
+    removeFromCart: (state, { payload }: PayloadAction<string>) => {
+      state.items = state.items.filter((i) => i.productId !== payload);
+      save(state.items);
     },
-    clearCart: (state) => {
-      state.items = [];
-      state.totalItems = 0;
-      state.totalPrice = 0;
-      localStorage.removeItem(STORAGE_KEYS.CART);
+    /** Refresh a line with live data from the catalogue (null = product no longer available) */
+    syncLine: (state, { payload }: PayloadAction<{ productId: string; live: Pick<CartLine, 'price' | 'originalPrice' | 'stock' | 'name' | 'image'> | null }>) => {
+      const line = state.items.find((i) => i.productId === payload.productId);
+      if (!line) return;
+      if (!payload.live) { line.issue = 'unavailable'; line.stock = 0; }
+      else { Object.assign(line, payload.live); delete line.issue; if (line.stock > 0 && line.quantity > line.stock) line.quantity = line.stock; }
+      save(state.items);
     },
-    calculateTotals: (state) => {
-      state.totalItems = state.items.reduce((sum, item) => sum + item.quantity, 0);
-      state.totalPrice = state.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    },
+    clearCart: (state) => { state.items = []; localStorage.removeItem(STORAGE_KEYS.CART); },
   },
 });
 
-export const { addToCart, removeFromCart, updateCartItem, clearCart } = cartSlice.actions;
+export const { addToCart, setQuantity, removeFromCart, clearCart, syncLine } = cartSlice.actions;
 export default cartSlice.reducer;
