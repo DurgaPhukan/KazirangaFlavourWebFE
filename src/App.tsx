@@ -32,6 +32,7 @@ import Contact from './pages/client/Contact';
 import VendorDashboard from './pages/vendor/Dashboard';
 import VendorProducts from './pages/vendor/Products';
 import AddProduct from './pages/vendor/AddProduct';
+import EditProduct from './pages/vendor/EditProduct';
 import VendorOrders from './pages/vendor/Orders';
 
 // Admin Pages
@@ -87,6 +88,7 @@ const router = createBrowserRouter([
         { path: '/vendor/dashboard', element: <Navigate to="/vendor" replace /> },
         { path: '/vendor/products', element: <VendorProducts /> },
         { path: '/vendor/add-product', element: <AddProduct /> },
+        { path: '/vendor/products/:id/edit', element: <EditProduct /> },
         { path: '/vendor/orders', element: <VendorOrders /> },
         { path: '/vendor/notifications', element: <Notifications embedded /> },
       ],

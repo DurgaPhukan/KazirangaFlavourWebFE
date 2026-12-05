@@ -8,9 +8,9 @@ export const ProductSkeleton = () => (
   </div>
 );
 
-export default function ProductGrid({ products, loading, count = 4 }: { products?: ApiProduct[]; loading?: boolean; count?: number }) {
+export default function ProductGrid({ products, loading, count = 4, sidebar }: { products?: ApiProduct[]; loading?: boolean; count?: number; sidebar?: boolean }) {
   return (
-    <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+    <div className={`grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 ${sidebar ? 'xl:grid-cols-4' : 'lg:grid-cols-4'}`}>
       {loading ? Array.from({ length: count }, (_, i) => <ProductSkeleton key={i} />) : products?.map((p) => <ProductCard key={p._id} product={p} />)}
     </div>
   );

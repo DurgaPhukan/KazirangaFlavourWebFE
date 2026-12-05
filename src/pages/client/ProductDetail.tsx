@@ -1,23 +1,21 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Heart, Minus, Plus, ShieldCheck, ShoppingBag, Star, Truck, RotateCcw, ChevronRight } from 'lucide-react';
+import { Heart, Minus, Plus, ShieldCheck, ShoppingBag, Star, Store, Truck, RotateCcw, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { catalogApi } from '@/api/services';
+import ProductGallery from '@/components/client/ProductGallery';
 import ProductGrid from '@/components/client/ProductGrid';
+import ProductReviews, { Stars } from '@/components/client/ProductReviews';
 import { toCartLine } from '@/components/client/ProductCard';
 import { Container, EmptyState, SectionHeading } from '@/components/common/Section';
 import { useCart } from '@/hooks';
 import { useWishlist } from '@/hooks/useWishlist';
 import { addToCart } from '@/store/slices/cartSlice';
-import { FALLBACK_IMAGE, formatDate, formatINR, formatWeight } from '@/lib/format';
+import { FALLBACK_IMAGE, formatINR, formatWeight } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import type { ApiVendorRef } from '@/types/api';
-
-const Stars = ({ value, className = 'h-4 w-4' }: { value: number; className?: string }) => (
-  <span className="inline-flex">{[1, 2, 3, 4, 5].map((n) => <Star key={n} className={cn(className, n <= Math.round(value) ? 'fill-gold text-gold' : 'text-border')} />)}</span>
-);
 
 export default function ProductDetail() {
   const { id = '', productId } = useParams();
@@ -26,10 +24,8 @@ export default function ProductDetail() {
   const { dispatch } = useCart();
   const { isWishlisted, toggle } = useWishlist();
   const [qty, setQty] = useState(1);
-  const [img, setImg] = useState(0);
 
   const { data: p, isLoading, isError } = useQuery({ queryKey: ['product', pid], queryFn: () => catalogApi.product(pid) });
-  const { data: reviews } = useQuery({ queryKey: ['reviews', pid], queryFn: () => catalogApi.reviews(pid), enabled: !!pid });
   const { data: related } = useQuery({ queryKey: ['related', p?.category], queryFn: () => catalogApi.products({ category: p!.category, limit: 5 }), enabled: !!p?.category });
 
   usePageTitle(p?.name);
@@ -46,21 +42,21 @@ export default function ProductDetail() {
   const add = () => { dispatch(addToCart(toCartLine(p, qty))); toast.success(`${qty} × ${p.name} added`); };
 
   return (
-    <Container className="py-8 sm:py-12">
+    <Container className="py-6 pb-28 sm:py-12 lg:pb-12">
       <nav className="mb-6 flex items-center gap-1.5 text-sm text-muted-foreground"><Link to="/" className="hover:text-foreground">Home</Link><ChevronRight className="h-3.5 w-3.5" /><Link to="/products" className="hover:text-foreground">Shop</Link><ChevronRight className="h-3.5 w-3.5" /><span className="truncate text-foreground">{p.name}</span></nav>
       <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
+        <ProductGallery key={p._id} images={images} alt={p.name} />
         <div>
-          <div className="aspect-square overflow-hidden rounded-3xl bg-muted">
-            <img src={images[img]} alt={p.name} onError={(e) => { (e.target as HTMLImageElement).src = FALLBACK_IMAGE; }} className="h-full w-full object-cover" />
-          </div>
-          {images.length > 1 && <div className="mt-3 flex gap-3">{images.map((src, i) => <button key={i} onClick={() => setImg(i)} className={cn('h-20 w-20 overflow-hidden rounded-xl border-2', i === img ? 'border-primary' : 'border-transparent opacity-70')}><img src={src} alt="" className="h-full w-full object-cover" /></button>)}</div>}
-        </div>
-        <div>
-          {vendor && <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent">{vendor.shopName}</p>}
-          <h1 className="mt-2 text-4xl font-semibold leading-tight sm:text-5xl">{p.name}</h1>
-          <div className="mt-3 flex items-center gap-2 text-sm"><Stars value={p.rating} /><span className="font-semibold">{p.rating ? p.rating.toFixed(1) : 'No ratings yet'}</span>{p.reviewCount > 0 && <span className="text-muted-foreground">· {p.reviewCount} reviews</span>}</div>
+          <h1 className="text-3xl font-semibold leading-tight sm:text-4xl lg:text-5xl">{p.name}</h1>
+          {vendor && (
+            <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+              <Store className="h-4 w-4 text-accent" /><span className="text-muted-foreground">Sold by</span>
+              <Link to={`/products?vendor=${vendor._id}`} className="font-semibold text-accent underline-offset-4 hover:underline">{vendor.shopName}</Link>
+              {!!vendor.rating && <span className="inline-flex items-center gap-1 text-muted-foreground"><Star className="h-3.5 w-3.5 fill-gold text-gold" />{vendor.rating.toFixed(1)}</span>}
+            </p>)}
+          <a href="#reviews" className="mt-3 flex items-center gap-2 text-sm hover:underline"><Stars value={p.rating} /><span className="font-semibold">{p.rating ? p.rating.toFixed(1) : 'No ratings yet'}</span><span className="text-muted-foreground">· {p.reviewCount > 0 ? `${p.reviewCount} review${p.reviewCount > 1 ? 's' : ''}` : 'Be the first to review'}</span></a>
           <div className="mt-6 flex items-baseline gap-3">
-            <span className="text-4xl font-bold">{formatINR(price)}</span>
+            <span className="text-3xl font-bold sm:text-4xl">{formatINR(price)}</span>
             {sale && <><span className="text-lg text-muted-foreground line-through">{formatINR(p.price)}</span><span className="rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-accent-foreground">Save {Math.round(((p.price - price) / p.price) * 100)}%</span></>}
           </div>
           {p.weight && <p className="mt-1 text-sm text-muted-foreground">Net weight: {formatWeight(p.weight, p.unit)}</p>}
@@ -81,30 +77,36 @@ export default function ProductDetail() {
             <li className="flex items-center gap-2"><RotateCcw className="h-5 w-5 text-primary" />Easy returns</li>
             <li className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-primary" />Secure checkout</li>
           </ul>
+          {vendor && (
+            <div className="mt-6 flex items-start gap-4 rounded-2xl border border-border bg-card p-4">
+              <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-primary/10 font-display text-lg font-semibold text-primary">
+                {vendor.shopLogo ? <img src={vendor.shopLogo} alt="" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} className="h-full w-full object-cover" /> : vendor.shopName?.[0]}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">Sold &amp; shipped by</p>
+                <p className="font-display text-lg font-semibold leading-tight">{vendor.shopName}</p>
+                {vendor.shopDescription && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{vendor.shopDescription}</p>}
+                <Link to={`/products?vendor=${vendor._id}`} className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">More from this seller<ChevronRight className="h-4 w-4" /></Link>
+              </div>
+            </div>)}
         </div>
       </div>
 
-      <section className="mt-20">
-        <h2 className="mb-6 text-2xl font-semibold sm:text-3xl">Customer reviews</h2>
-        {reviews && reviews.length > 0 ? (
-          <div className="grid gap-4 md:grid-cols-2">
-            {reviews.map((r) => (
-              <div key={r._id} className="rounded-2xl border border-border bg-card p-5">
-                <div className="flex items-center justify-between"><Stars value={r.rating} /><span className="text-xs text-muted-foreground">{formatDate(r.createdAt)}</span></div>
-                <h3 className="mt-3 font-display text-lg font-semibold">{r.title}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{r.comment}</p>
-                {typeof r.userId === 'object' && r.userId?.firstName && <p className="mt-3 text-xs font-semibold">— {r.userId.firstName}</p>}
-              </div>
-            ))}
-          </div>
-        ) : <p className="rounded-2xl border border-dashed border-border p-8 text-center text-muted-foreground">No reviews yet. Purchase this product to be the first to review it.</p>}
-      </section>
+      <ProductReviews productId={pid} />
 
       {related && related.data.filter((r) => r._id !== p._id).length > 0 && (
         <section className="mt-20">
           <SectionHeading title="You may also like" to="/products" />
           <ProductGrid products={related.data.filter((r) => r._id !== p._id).slice(0, 4)} />
         </section>
+      )}
+          {!out && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
+          <div className="mx-auto flex max-w-xl items-center gap-3">
+            <div className="min-w-0"><p className="text-xs text-muted-foreground">Price</p><p className="text-lg font-bold leading-tight">{formatINR(price * qty)}</p></div>
+            <button onClick={add} className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-primary font-semibold text-primary-foreground"><ShoppingBag className="h-5 w-5" />Add to cart</button>
+          </div>
+        </div>
       )}
     </Container>
   );

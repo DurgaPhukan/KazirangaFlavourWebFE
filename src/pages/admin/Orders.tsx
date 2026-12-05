@@ -29,7 +29,7 @@ function OrderDialog({ order, kind, onClose }: { order: DashOrder; kind: 'admin'
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
-        <DialogHeader><DialogTitle className="flex items-center gap-3">{order.orderId}<Pill>{order.status}</Pill></DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle className="flex items-center gap-3">{order.orderId}<Pill>{order.status}</Pill></DialogTitle>{(order.parcelCount ?? 1) > 1 && <p className="text-sm text-muted-foreground">Parcel {order.parcelIndex} of {order.parcelCount} — the customer's other items are fulfilled separately by other sellers.</p>}</DialogHeader>
         <div className="grid gap-4 text-sm sm:grid-cols-2">
           <div className="rounded-xl bg-muted/60 p-4"><p className="font-semibold">Customer</p><p>{customer?.firstName} {customer?.lastName}</p><p className="text-muted-foreground">{customer?.email}</p></div>
           <div className="rounded-xl bg-muted/60 p-4"><p className="font-semibold">Deliver to</p><p>{a.name} · {a.phoneNumber}</p><p className="text-muted-foreground">{a.addressLine1}{a.addressLine2 ? `, ${a.addressLine2}` : ''}, {a.city}, {a.state} {a.postalCode}</p></div>
@@ -87,7 +87,7 @@ export default function Orders({ kind = 'admin' }: { kind?: 'admin' | 'vendor' }
       {kind === 'admin' && <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by order ID, customer name or email…" aria-label="Search orders" className="mb-3 h-10 w-full max-w-md rounded-lg border border-input bg-card px-3 text-sm outline-none focus:ring-2 focus:ring-ring/30" />}
       <div className="mb-4 flex flex-wrap gap-2">{FILTERS.map((f) => <button key={f} onClick={() => { setFilter(f); setPage(1); }} className={cn('rounded-full border px-3.5 py-1.5 text-xs font-semibold capitalize transition', filter === f ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card hover:bg-muted')}>{f === 'all' ? 'All' : LABEL[f]}</button>)}</div>
       <DataTable rows={rows} loading={isLoading} empty="No orders here." cols={[
-        { h: 'Order', cell: (o) => <button onClick={() => setOpenId(o._id)} className="text-left"><p className="font-semibold hover:text-primary">{o.orderId}</p><p className="text-xs text-muted-foreground">{when(o.createdAt)}</p></button> },
+        { h: 'Order', cell: (o) => <button onClick={() => setOpenId(o._id)} className="text-left"><p className="font-semibold hover:text-primary">{o.orderId}</p><p className="text-xs text-muted-foreground">{when(o.createdAt)}{(o.parcelCount ?? 1) > 1 ? ` · parcel ${o.parcelIndex}/${o.parcelCount}` : ''}</p></button> },
         { h: 'Customer', cell: (o) => typeof o.customerId === 'object' ? <><p>{o.customerId?.firstName} {o.customerId?.lastName}</p><p className="text-xs text-muted-foreground">{o.shippingAddress?.city}</p></> : <span className="text-muted-foreground">{o.shippingAddress?.city}</span> },
         { h: 'Items', cell: (o) => <span className="line-clamp-2 max-w-56 text-muted-foreground">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}</span> },
         { h: 'Total', cell: (o) => <b>{formatINR(o.finalPrice ?? o.totalAmount)}</b> },

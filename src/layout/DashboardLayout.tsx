@@ -30,10 +30,10 @@ export default function DashboardLayout({ kind }: { kind: 'vendor' | 'admin' }) 
         </nav>
       </aside>
       <div>
-        <header className="flex items-center justify-end gap-3 border-b border-border bg-card px-6 py-3">
+        <header className="flex items-center justify-end gap-2 border-b border-border bg-card px-4 py-2 sm:gap-3 sm:px-6 sm:py-3">
           <NotificationBell />
           <ThemeToggle size="sm" />
-          <span className="text-sm text-muted-foreground">{user?.firstName} {user?.lastName}</span>
+          <span className="hidden truncate text-sm text-muted-foreground sm:inline">{user?.firstName} {user?.lastName}</span>
           <button onClick={() => { dispatch(logout()); navigate('/login'); }} className="inline-flex items-center gap-1.5 text-sm font-medium hover:text-primary"><LogOut className="h-4 w-4" />Sign out</button>
         </header>
         <main className="p-4 sm:p-6 lg:p-8"><Outlet /></main>

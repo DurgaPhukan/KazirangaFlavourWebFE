@@ -31,7 +31,7 @@ export default function Checkout() {
 
   const place = useMutation({
     mutationFn: orderApi.create,
-    onSuccess: (order) => { dispatch(clearCart()); qc.invalidateQueries({ queryKey: ['orders'] }); navigate(`/order-success/${order._id}`, { replace: true }); },
+    onSuccess: ({ order, checkoutId, orders }) => { dispatch(clearCart()); qc.invalidateQueries({ queryKey: ['orders'] }); navigate(`/order-success/${orders.length > 1 ? checkoutId : order._id}`, { replace: true }); },
     onError: (e) => toast.error(getErrorMessage(e, 'Could not place order')),
   });
 

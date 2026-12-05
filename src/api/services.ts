@@ -1,9 +1,9 @@
 import { http } from './client';
-import type { ApiAddress, ApiCategory, ApiOrder, ApiProduct, ApiReview, ApiUser, Pagination, WishlistItem } from '../types/api';
+import type { ApiAddress, ApiCategory, ApiOrder, ApiProduct, ApiReview, ApiUser, ReviewComment, ReviewList, Pagination, WishlistItem } from '../types/api';
 
 export interface ProductQuery {
   page?: number; limit?: number; search?: string; category?: string; minPrice?: number; maxPrice?: number;
-  rating?: number; inStock?: boolean; sort?: string;
+  rating?: number; inStock?: boolean; sort?: string; vendor?: string;
 }
 
 const clean = <T extends object>(o: T) =>
@@ -27,11 +27,17 @@ export const catalogApi = {
   product: async (id: string) => (await http.get<{ data: { product: ApiProduct } }>(`/products/${id}`)).data.data.product,
   trending: async () => (await http.get<{ data: { products: ApiProduct[] } }>('/products/trending')).data.data.products,
   categories: async () => (await http.get<{ data: { categories: ApiCategory[] } }>('/categories')).data.data.categories,
-  reviews: async (id: string) => {
-    const { data } = await http.get<{ data: { reviews: ApiReview[] } }>(`/products/${id}/reviews`);
-    return data.data.reviews ?? [];
-  },
-  addReview: async (productId: string, body: { rating: number; title: string; comment: string }) => http.post(`/products/${productId}/reviews`, body),
+  reviews: async (id: string, params: { page?: number; limit?: number; sort?: string } = {}) =>
+    (await http.get<{ data: ReviewList }>(`/products/${id}/reviews`, { params })).data.data,
+  addReview: async (productId: string, body: { rating: number; title?: string; comment: string }) =>
+    (await http.post<{ data: { review: ApiReview } }>(`/products/${productId}/reviews`, body)).data.data.review,
+  updateReview: async (id: string, body: { rating?: number; title?: string; comment?: string }) =>
+    (await http.put<{ data: { review: ApiReview } }>(`/products/reviews/${id}`, body)).data.data.review,
+  deleteReview: async (id: string) => http.delete(`/products/reviews/${id}`),
+  likeReview: async (id: string) => (await http.post<{ data: { liked: boolean; likeCount: number } }>(`/products/reviews/${id}/like`)).data.data,
+  comments: async (id: string) => (await http.get<{ data: { comments: ReviewComment[] } }>(`/products/reviews/${id}/comments`)).data.data.comments,
+  addComment: async (id: string, text: string) => (await http.post<{ data: { comment: ReviewComment } }>(`/products/reviews/${id}/comments`, { text })).data.data.comment,
+  deleteComment: async (id: string) => http.delete(`/products/review-comments/${id}`),
   suggest: async (q: string) => (await http.get<{ data: ApiProduct[] }>('/products', { params: { search: q, limit: 5 } })).data.data,
 };
 
@@ -43,7 +49,9 @@ export interface CreateOrderInput {
 }
 
 export const orderApi = {
-  create: async (body: CreateOrderInput) => (await http.post<{ data: { order: ApiOrder } }>('/orders', body)).data.data.order,
+  /** A checkout with items from several sellers comes back as one order (parcel) per seller. */
+  create: async (body: CreateOrderInput) => (await http.post<{ data: { order: ApiOrder; orders: ApiOrder[]; checkoutId: string } }>('/orders', body)).data.data,
+  group: async (ref: string) => (await http.get<{ data: { checkoutId: string | null; orders: ApiOrder[] } }>(`/orders/group/${ref}`)).data.data,
   list: async () => (await http.get<{ data: { orders: ApiOrder[] } }>('/orders')).data.data.orders,
   get: async (id: string) => (await http.get<{ data: { order: ApiOrder } }>(`/orders/${id}`)).data.data.order,
   cancel: async (id: string) => (await http.post<{ data: { order: ApiOrder } }>(`/orders/${id}/cancel`)).data.data.order,

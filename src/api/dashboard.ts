@@ -34,7 +34,7 @@ export const adminApi = {
   setOrderStatus: (id: string, status: string, extra: OrderExtra = {}) => http.put(`/admin/orders/${id}`, { status, ...extra }),
 };
 
-export interface ProductInput { name: string; description: string; price: number; discountPrice?: number; category: string; images: string[]; weight?: string; unit?: string; stock: number; tags: string[]; isFeatured: boolean }
+export interface ProductInput { name: string; description: string; price: number; discountPrice?: number | null; category: string; images: string[]; weight?: string; unit?: string; stock: number; tags: string[]; isFeatured: boolean }
 
 export const vendorApi = {
   dashboard: async () => (await http.get<{ data: { stats: VendorStats; vendor: AdminVendor } }>('/vendor/dashboard')).data.data,
@@ -43,6 +43,12 @@ export const vendorApi = {
   setOrderStatus: (id: string, status: string, extra: OrderExtra = {}) => http.put(`/vendor/orders/${id}/status`, { status, ...extra }),
   setStock: (id: string, stock: number) => http.put(`/vendor/inventory/${id}`, { stock }),
   createProduct: (b: ProductInput) => http.post('/products', b),
+  updateProduct: (id: string, b: Partial<ProductInput>) => http.put(`/products/${id}`, b),
+  uploadImage: async (file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return (await http.post<{ data: { url: string } }>('/vendor/upload-image', fd, { headers: { 'Content-Type': 'multipart/form-data' } })).data.data.url;
+  },
   deleteProduct: (id: string) => http.delete(`/products/${id}`),
 };
 

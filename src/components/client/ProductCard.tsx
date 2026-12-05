@@ -45,6 +45,7 @@ export default function ProductCard({ product }: { product: ApiProduct }) {
           {product.weight && <span className="ml-auto">{formatWeight(product.weight, product.unit)}</span>}
         </div>
         <Link to={`/products/${product._id}`} className="line-clamp-2 font-display text-[17px] font-semibold leading-snug hover:text-primary">{product.name}</Link>
+        {typeof product.vendorId === 'object' && product.vendorId?.shopName && <p className="-mt-1 truncate text-xs text-muted-foreground">by {product.vendorId.shopName}</p>}
         <div className="mt-auto flex items-end justify-between pt-2">
           <div>
             <span className="text-lg font-bold">{formatINR(product.discountPrice || product.price)}</span>
