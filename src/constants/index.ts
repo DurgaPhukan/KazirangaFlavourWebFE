@@ -1,5 +1,9 @@
 // API Constants
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001/api';
+// VITE_API_BASE_URL (set at build time) wins. Without it: local dev talks to the local API, while a production build
+// talks to the live API, so a missing build variable can never ship a site that calls localhost.
+export const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.PROD ? 'https://api.kazirangaflavours.trade/api' : 'http://localhost:3001/api');
 export const API_TIMEOUT = 30000;
 
 // Routes
