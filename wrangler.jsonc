@@ -1,0 +1,11 @@
+{
+  // Cloudflare Workers "static assets" deployment of the built React site.
+  // The name must match the project name in the Cloudflare dashboard.
+  "name": "kazirangaflavours",
+  "compatibility_date": "2026-06-01",
+  "assets": {
+    "directory": "./dist",
+    // unknown paths (e.g. a refresh on /orders) get index.html so the React router can handle them
+    "not_found_handling": "single-page-application"
+  }
+}
